@@ -20,6 +20,7 @@ const { registrarLog } = require("./utils/securityLog");
 const { criarNotificacaoAdmin } = require("./utils/notificacoesAdmin");
 const { pagosEfetivosSql } = require("./utils/pagosModelo");
 const { marcarChargebackNaTransacao } = require("./utils/chargebackTransacao");
+const { obterPagamentoDaInvoice } = require("./utils/stripeInvoice");
 const { registrarChargebackIpag } = require("./utils/chargebackIpag");
 const bcrypt = require("bcrypt");
 const path = require("path");
@@ -1093,7 +1094,7 @@ app.post("/api/webhook/ipag", express.raw({ type: "*/*" }), async (req, res) => 
             `UPDATE vip_subscriptions
              SET ativo = true, updated_at = NOW(), expiration_at = $3,
                  valor_assinatura = $4, taxa_transacao = $5, taxa_plataforma = 0,
-                 valor_total = $6, recorrente = false,
+                 valor_total = $6, recorrente = false, cancelado_em = NULL,
                  gateway_subscription_id = $7,
                  aviso_7_dias_enviado = false, aviso_24h_enviado = false
              WHERE cliente_id = $1 AND modelo_id = $2`,
@@ -1495,10 +1496,15 @@ app.post("/api/webhook/stripe", express.raw({ type: "application/json" }), async
         const novaExpiracao = new Date(vip.expiration_at);
         novaExpiracao.setMonth(novaExpiracao.getMonth() + 1);
 
-        const invoicePiId  = invoice.payment_intent;
-        const invoiceCharge = invoice.charge || null;
         const amountPaidBrl = Number(invoice.amount_paid || 0) / 100;
         const invoiceCurrency = invoice.currency || 'brl';
+        const { paymentIntentId: invoicePiId, chargeId: invoiceCharge } = amountPaidBrl > 0
+          ? await obterPagamentoDaInvoice(stripe, invoice)
+          : { paymentIntentId: null, chargeId: null };
+
+        if (amountPaidBrl > 0 && !invoicePiId) {
+          console.warn('⚠️ Renovação paga sem payment_intent — não será liberada automaticamente. invoice:', invoice.id);
+        }
 
         // Atualiza estado da assinatura (sempre, independente do valor)
         await client.query(
@@ -2254,6 +2260,8 @@ app.post("/api/webhook/stripe", express.raw({ type: "application/json" }), async
             taxa_plataforma = $6,
             valor_total = $7,
             recorrente = false,
+            -- novo pagamento: o cancelamento anterior deixa de valer (senão a renovação é ignorada)
+            cancelado_em = NULL,
             gateway_subscription_id = $8,
              aviso_7_dias_enviado = false,
              aviso_24h_enviado = false
@@ -12679,7 +12687,7 @@ app.post("/api/pagamento/vip/cartao", authCliente, async (req, res) => {
           `UPDATE vip_subscriptions
            SET ativo = true, updated_at = NOW(), expiration_at = $3,
                valor_assinatura = $4, taxa_transacao = $5, taxa_plataforma = 0,
-               valor_total = $6, recorrente = false, gateway_subscription_id = $7,
+               valor_total = $6, recorrente = false, cancelado_em = NULL, gateway_subscription_id = $7,
                aviso_7_dias_enviado = false, aviso_24h_enviado = false
            WHERE cliente_id = $1 AND modelo_id = $2`,
           [cliente_id, modeloIdNum, novaExpiracao, valorAssinatura, taxaGateway, valorTotal, paymentIntentId]
