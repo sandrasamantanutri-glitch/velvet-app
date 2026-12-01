@@ -630,7 +630,8 @@ function renderMensagem(msg) {
   if (ehMensagemConteudo(msg)) {
     const quantidade  = getQuantidadeMidias(msg);
     const bloqueado   = mensagemEstaBloqueada(msg);
-    const foiVisto    = !!(msg.visto || msg.liberado || msg.todosAcessiveis);
+    // 🟢 só quando ESTE pacote foi pago (ou é grátis); ter as mídias por outra compra não conta
+    const foiVisto    = !!(msg.visto || msg.liberado);
     const estadoClasse = bloqueado ? "bloqueado" : foiVisto ? "visto" : "livre";
 
     div.innerHTML = `
@@ -715,7 +716,8 @@ function criarMensagemElemento(msg) {
   if (ehMensagemConteudo(msg)) {
     const quantidade  = getQuantidadeMidias(msg);
     const bloqueado   = mensagemEstaBloqueada(msg);
-    const foiVisto    = !!(msg.visto || msg.liberado || msg.todosAcessiveis);
+    // 🟢 só quando ESTE pacote foi pago (ou é grátis); ter as mídias por outra compra não conta
+    const foiVisto    = !!(msg.visto || msg.liberado);
     const estadoClasse = bloqueado ? "bloqueado" : foiVisto ? "visto" : "livre";
 
     div.innerHTML = `
