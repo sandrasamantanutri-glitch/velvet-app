@@ -21,6 +21,7 @@ const { criarNotificacaoAdmin } = require("./utils/notificacoesAdmin");
 const { pagosEfetivosSql } = require("./utils/pagosModelo");
 const { marcarChargebackNaTransacao } = require("./utils/chargebackTransacao");
 const { obterPagamentoDaInvoice } = require("./utils/stripeInvoice");
+const { marcarVistoSeLiberado } = require("./utils/conteudoVisto");
 const { registrarChargebackIpag } = require("./utils/chargebackIpag");
 const bcrypt = require("bcrypt");
 const path = require("path");
@@ -4452,17 +4453,15 @@ socket.on("marcarConteudoVisto", async ({
 
     if (clienteIdReal !== clienteIdNum) return;
 
-    // ✅ marcar como visto
-    await db.query(
-      `
-      UPDATE messages
-      SET visto = true
-      WHERE id = $1
-        AND cliente_id = $2
-        AND modelo_id = $3
-      `,
-      [messageIdNum, clienteIdNum, modeloIdNum]
-    );
+    // ✅ marcar como visto — só mensagem grátis ou já paga (visto libera o conteúdo)
+    const marcou = await marcarVistoSeLiberado(db, {
+      message_id: messageIdNum,
+      cliente_id: clienteIdNum,
+      modelo_id: modeloIdNum,
+      ip: socket.handshake?.headers?.["x-forwarded-for"]?.split(",")[0]?.trim() || socket.handshake?.address || null,
+      user_agent: socket.handshake?.headers?.["user-agent"] || null
+    });
+    if (!marcou) return;
 
     // buscar conteudo_ids da mensagem para atualizar o Set do popup da modelo
     const conteudosRes = await db.query(
@@ -15754,13 +15753,15 @@ app.post("/api/conteudo/visto", auth, async (req, res) => {
 
     const cliente_id = clienteRes.rows[0].id;
 
-    await db.query(`
-      UPDATE messages
-      SET visto = true,
-          updated_at = NOW()
-      WHERE id = $1
-      AND cliente_id = $2
-    `, [message_id, cliente_id]);
+    // só mensagem grátis ou já paga (visto libera o conteúdo)
+    const marcou = await marcarVistoSeLiberado(db, {
+      message_id: Number(message_id),
+      cliente_id,
+      ip: req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket?.remoteAddress || null,
+      user_agent: req.headers["user-agent"] || null
+    });
+
+    if (!marcou) return res.status(403).json({ error: "Conteúdo não liberado" });
 
     res.json({ ok: true });
 
