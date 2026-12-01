@@ -186,7 +186,8 @@ function formatarTempo(data) {
   if (!data) return "";
 
   const d = new Date(data);
-  const diff = Math.floor((Date.now() - d.getTime()) / 86400000);
+  // max 0: relógio do aparelho atrás do servidor daria "-1 dias" numa mensagem recém-enviada
+  const diff = Math.max(0, Math.floor((Date.now() - d.getTime()) / 86400000));
 
   if (diff === 0) {
     return d.toLocaleTimeString(
