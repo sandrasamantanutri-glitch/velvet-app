@@ -22,6 +22,8 @@ const { pagosEfetivosSql } = require("./utils/pagosModelo");
 const { marcarChargebackNaTransacao } = require("./utils/chargebackTransacao");
 const { obterPagamentoDaInvoice } = require("./utils/stripeInvoice");
 const { marcarVistoSeLiberado } = require("./utils/conteudoVisto");
+const { calcularVersao } = require("./utils/versaoChatAgency");
+const { avisarChatAgency } = require("./utils/avisoChatAgency");
 const { registrarChargebackIpag } = require("./utils/chargebackIpag");
 const bcrypt = require("bcrypt");
 const path = require("path");
@@ -1225,6 +1227,7 @@ app.post("/api/webhook/ipag", express.raw({ type: "*/*" }), async (req, res) => 
               modelo_id:  Number(dadosParaEmitir.modelo_id)
             });
           }
+          avisarChatAgency(io, dadosParaEmitir);
         }
       } catch (e) { console.error("Erro socket webhook iPag:", e); }
     }
@@ -2486,6 +2489,8 @@ app.post("/api/webhook/stripe", express.raw({ type: "application/json" }), async
         });
       }
 
+      avisarChatAgency(io, dadosParaEmitir || {});
+
     } catch (e) {
       console.error("Erro emitir socket:", e);
     }
@@ -2743,6 +2748,13 @@ app.set('io', io);
 adminEmailRouter.iniciarMonitoramentoEmails(io);
 app.use("/assets", express.static(path.join(__dirname, "assets")));
 app.use(express.static(path.join(__dirname, "public")));
+
+// Versão da tela chat-agency: o navegador compara e se recarrega sozinho após uma publicação
+const versaoChatAgency = calcularVersao(path.join(__dirname, "public"));
+app.get("/api/versao/chat-agency", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ versao: versaoChatAgency });
+});
 app.use("/icons", express.static(path.join(__dirname, "icons")));
 app.use(express.urlencoded({ extended: true }));
 app.use("/app", express.static("app"));
@@ -12746,6 +12758,7 @@ app.post("/api/pagamento/vip/cartao", authCliente, async (req, res) => {
             cliente_id: Number(cliente_id),
             modelo_id: Number(modeloIdNum)
           });
+          avisarChatAgency(io, { tipo: "vip", cliente_id, modelo_id: modeloIdNum });
         }
       } catch (e) { console.error("Erro socket vip cartão:", e); }
     }
@@ -13208,6 +13221,7 @@ app.post("/api/pagamento/midia/cartao", auth, async (req, res) => {
             message_id: Number(conteudoId),
             conteudo_ids: conteudo_ids_liberados || []
           });
+          avisarChatAgency(io, { tipo: "conteudo", cliente_id, modelo_id, message_id: conteudoId });
         }
       } catch (e) { console.error("Erro socket midia cartão:", e); }
     }

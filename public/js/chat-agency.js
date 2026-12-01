@@ -206,6 +206,40 @@ socket.on("conteudoVisto", ({ message_id, conteudo_ids }) => {
   }
 });
 
+// ===========================
+// SOCKET — PAGAMENTO CONFIRMADO
+// ===========================
+// Venda de mídia: o pacote da conversa aberta vira 🟢 na hora
+socket.on("vendaConfirmada", ({ cliente_id: cid, modelo_id: mid, message_id }) => {
+  if (Number(mid) !== Number(modelo_id) || Number(cid) !== Number(cliente_id)) return;
+  marcarPacotePago(message_id);
+  carregarInfoCliente(cliente_id);
+});
+
+function marcarPacotePago(messageId) {
+  const pacote = chatBox?.querySelector(`.chat-conteudo[data-id="${Number(messageId)}"]`);
+  if (!pacote) return;
+
+  pacote.classList.remove("bloqueado", "livre");
+  pacote.classList.add("visto");
+
+  const rotulo = pacote.querySelector(".meta-midias");
+  if (rotulo) {
+    const qtd = pacote.dataset.qtd || pacote.querySelectorAll(".midia-item").length;
+    rotulo.textContent = `🟢${qtd} mídia(s)`;
+  }
+
+  // pacote pago não pode mais ser excluído
+  pacote.querySelector(".btn-excluir-pacote")?.remove();
+}
+
+// Assinante que ainda não está na lista de conversas: carrega a lista de novo
+socket.on("novaAssinatura", async ({ cliente_id: cid, modelo_id: mid }) => {
+  if (Number(mid) !== Number(modelo_id)) return;
+  if (inboxLista.some(c => Number(c.cliente_id) === Number(cid))) return;
+  await recarregarInboxDoZero();
+});
+
 socket.on("erroChatConteudo", ({ message }) => {
   alert(message || "Não foi possível enviar o conteúdo.");
 });
