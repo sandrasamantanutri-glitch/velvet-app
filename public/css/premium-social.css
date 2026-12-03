@@ -12,3 +12,9 @@
 .ps-form textarea{ flex:1; min-width:0; border:1px solid #ddd; border-radius:12px; padding:8px 12px; font:inherit; font-size:16px; resize:vertical; }
 .ps-enviar{ border:none; border-radius:999px; background:#7B2CFF; color:#fff; padding:8px 14px; cursor:pointer; }
 .ps-nota{ display:block; margin-top:6px; color:#999; font-size:12px; }
+.ps-particula{ position:fixed; z-index:9999; pointer-events:none; opacity:0; transform:translate(-50%,0); animation:ps-subir 1.1s ease-out forwards; }
+@keyframes ps-subir{
+  0%{ opacity:0; transform:translate(-50%,0) scale(.4); }
+  15%{ opacity:1; }
+  100%{ opacity:0; transform:translate(calc(-50% + var(--x)), var(--y)) scale(1.2); }
+}

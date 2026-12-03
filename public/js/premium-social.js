@@ -41,6 +41,24 @@
     alert(t("premium_social." + (ERROS.includes(data.error) ? data.error : "erro")));
   }
 
+  // Emojis subindo a partir do botão. Ficam no body para sobreviver ao redesenho do card.
+  function explodir(alvo, emoji) {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const r = alvo.getBoundingClientRect();
+    for (let i = 0; i < 12; i++) {
+      const p = el("span", "ps-particula", emoji);
+      p.setAttribute("aria-hidden", "true");
+      p.style.left = r.left + r.width / 2 + "px";
+      p.style.top = r.top + "px";
+      p.style.fontSize = 16 + Math.random() * 18 + "px";
+      p.style.animationDelay = Math.random() * 0.25 + "s";
+      p.style.setProperty("--x", (Math.random() - 0.5) * 140 + "px");
+      p.style.setProperty("--y", -(90 + Math.random() * 130) + "px");
+      p.addEventListener("animationend", () => p.remove());
+      document.body.append(p);
+    }
+  }
+
   function montar(card, postId) {
     const caixa = el("div", "ps-caixa");
     card.querySelector(".premium-info")?.appendChild(caixa);
@@ -119,8 +137,10 @@
       if (estado.papel === "cliente") {
         Object.entries(EMOJI).forEach(([tipo, emoji]) => {
           const ativa = estado.minha_reacao === tipo;
-          const b = botao(ativa ? "ps-reacao ativa" : "ps-reacao", emoji,
-            () => enviar(postId + "/reacao", "POST", { tipo }));
+          const b = botao(ativa ? "ps-reacao ativa" : "ps-reacao", emoji, () => {
+            if (!ativa) explodir(b, emoji); // remover a reação não anima
+            return enviar(postId + "/reacao", "POST", { tipo });
+          });
           b.setAttribute("aria-pressed", String(ativa));
           b.setAttribute("aria-label", t("premium_social.reagir_" + tipo));
           if (!estado.pode_interagir) b.disabled = true;
