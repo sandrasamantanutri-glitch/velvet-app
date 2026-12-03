@@ -2692,6 +2692,7 @@ app.use('/api/admin/modelos-pix-config', auth, authAdmin, modelosPixConfigRouter
 app.use('/api/admin/contestacoes', auth, authAdmin, contestacoesRouter);
 app.use('/api/admin/prospeccao', auth, authAdmin, adminProspeccaoRouter);
 app.use('/api/suporte', suporteRouter);
+app.use('/api/premium-social', require('./routes/premiumInteracoes')(db, auth));
 
 // Registro de quem atende no chat-agency.html (entrada/saída)
 const chatterSessoes = require('./utils/chatterSessoes')(db);
@@ -5893,6 +5894,39 @@ async function buscarEventosUpdates(clienteId) {
   return eventos;
 }
 
+// Novidades da modelo: só os comentários e reações nos posts Premium dela.
+// Fica de fora quem perdeu o acesso (chargeback ou restrição).
+async function buscarEventosComentarios(modeloId) {
+  const { rows } = await db.query(`
+    SELECT
+      c.tipo,
+      c.reacao,
+      p.modelo_id,
+      p.id AS premium_post_id,
+      c.texto,
+      COALESCE(NULLIF(cd.username, ''), NULLIF(cd.nome_exibicao, ''), 'Membro') AS nome_exibicao,
+      cd.avatar,
+      c.criado_em AS evento_em
+    FROM (
+      SELECT 'comentario' AS tipo, NULL AS reacao, premium_post_id, cliente_id, texto, criado_em
+        FROM premium_comentarios WHERE autor = 'cliente'
+      UNION ALL
+      SELECT 'reacao', tipo, premium_post_id, cliente_id, NULL, criado_em
+        FROM premium_reacoes
+    ) c
+    JOIN premium_posts p ON p.id = c.premium_post_id
+    LEFT JOIN clientes_dados cd ON cd.cliente_id = c.cliente_id
+    WHERE p.modelo_id = $1 AND p.ativo = true
+      AND EXISTS (SELECT 1 FROM premium_unlocks pu
+                   WHERE pu.premium_post_id = p.id AND pu.cliente_id = c.cliente_id AND pu.status = 'pago')
+      AND NOT EXISTS (SELECT 1 FROM cliente_modelo_restricoes r
+                   WHERE r.cliente_id = c.cliente_id AND r.modelo_id = p.modelo_id)
+    ORDER BY c.criado_em DESC
+    LIMIT 60
+  `, [modeloId]);
+  return rows;
+}
+
 async function buscarIdentidadeUpdates(req) {
   if (req.user.role === "cliente") {
     const r = await db.query(
@@ -5908,8 +5942,7 @@ async function buscarIdentidadeUpdates(req) {
       [req.user.id]
     );
     if (!r.rowCount) return null;
-    // Modelos ainda não assinam outras modelos: clienteId nulo apenas para visualização.
-    return { clienteId: null, ultimaVisita: r.rows[0].updates_visto_em };
+    return { clienteId: null, modeloId: r.rows[0].id, ultimaVisita: r.rows[0].updates_visto_em };
   }
   return null;
 }
@@ -5919,8 +5952,10 @@ app.get("/api/updates", auth, async (req, res) => {
     const identidade = await buscarIdentidadeUpdates(req);
     if (!identidade) return res.json({ eventos: [], naoVistos: 0 });
 
-    const { clienteId, ultimaVisita } = identidade;
-    const eventos = await buscarEventosUpdates(clienteId);
+    const { clienteId, modeloId, ultimaVisita } = identidade;
+    const eventos = modeloId
+      ? await buscarEventosComentarios(modeloId)
+      : await buscarEventosUpdates(clienteId);
 
     const naoVistos = ultimaVisita
       ? eventos.filter(e => new Date(e.evento_em) > new Date(ultimaVisita)).length
@@ -5949,8 +5984,10 @@ app.get("/api/updates/contador", auth, async (req, res) => {
     const identidade = await buscarIdentidadeUpdates(req);
     if (!identidade) return res.json({ naoVistos: 0 });
 
-    const { clienteId, ultimaVisita } = identidade;
-    const eventos = await buscarEventosUpdates(clienteId);
+    const { clienteId, modeloId, ultimaVisita } = identidade;
+    const eventos = modeloId
+      ? await buscarEventosComentarios(modeloId)
+      : await buscarEventosUpdates(clienteId);
 
     const naoVistos = ultimaVisita
       ? eventos.filter(e => new Date(e.evento_em) > new Date(ultimaVisita)).length

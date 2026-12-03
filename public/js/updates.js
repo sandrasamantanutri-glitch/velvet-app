@@ -315,8 +315,60 @@ function renderEventoOferta(ev) {
     </div>`;
 }
 
+function escaparHtml(valor) {
+  return String(valor ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c]));
+}
+
+// Card da modelo: comentário ou reação recebida em um post Premium
+function renderEventoInteracao(ev) {
+  // nome, texto e avatar vêm do cliente: sempre escapados
+  const seguro = { ...ev, nome_exibicao: escaparHtml(ev.nome_exibicao), avatar: escaparHtml(ev.avatar || "") };
+  const ehReacao = ev.tipo === "reacao";
+  const emoji = { coracao: "❤️", fogo: "🔥", joia: "👍" }[ev.reacao] || "";
+  const tag = ehReacao
+    ? langLabel("Reação", "Reaction", "Reacción")
+    : langLabel("Comentário", "Comment", "Comentario");
+  const titulo = ehReacao
+    ? emoji + " " + langLabel("Reagiu ao seu Premium", "Reacted to your Premium", "Reaccionó a tu Premium")
+    : langLabel("💬 Comentou no seu Premium", "💬 Commented on your Premium", "💬 Comentó en tu Premium");
+  const cta = ehReacao
+    ? langLabel("Ver post", "View post", "Ver publicación")
+    : langLabel("Ver e responder", "View and reply", "Ver y responder");
+
+  return `
+    <div class="update-card" data-tipo="${ehReacao ? "reacao" : "comentario"}">
+      ${cardHeader(seguro, "tag--premium", tag)}
+      <div class="card-body">
+        <div class="card-info">
+          <div class="card-titulo">${titulo}</div>
+          ${ehReacao ? "" : `<div class="card-subtexto">${escaparHtml(ev.texto)}</div>`}
+          <a class="card-cta card-cta--outline" href="/perfil.html?modelo_id=${Number(ev.modelo_id)}&tab=paid">${cta}</a>
+        </div>
+      </div>
+    </div>`;
+}
+
+// A modelo não vê banner, criadoras nem filtros da plataforma
+const ehModelo = localStorage.getItem("role") === "modelo";
+
+function ocultarPlataforma() {
+  ["#bannerCapa", "#criadorasSection", "#filtroTabs", ".filtro-sort"].forEach((sel) => {
+    const alvo = document.querySelector(sel);
+    if (alvo) alvo.style.display = "none";
+  });
+}
+
+function textoVazio() {
+  return ehModelo
+    ? langLabel("Nenhum comentário ou reação por aqui ainda.", "No comments or reactions yet.", "Aún no hay comentarios ni reacciones.")
+    : tf("updates.vazio", "Nenhuma novidade por aqui ainda.");
+}
+
 function renderEvento(ev) {
   switch (ev.tipo) {
+    case "comentario":
+    case "reacao":  return renderEventoInteracao(ev);
     case "feed":    return renderEventoFeed(ev);
     case "premium": return renderEventoPremium(ev);
     case "chat":    return renderEventoChat(ev);
@@ -333,7 +385,7 @@ let _eventosCache = null;
 function renderCards(eventos) {
   const wrapper = document.getElementById("listaUpdates");
   if (!wrapper) return;
-  renderCriadoras(extrairCriadoras(eventos));
+  if (!ehModelo) renderCriadoras(extrairCriadoras(eventos));
   wrapper.innerHTML = eventos.map(renderEvento).join("");
   aplicarFiltro(filtroAtivo);
 }
@@ -344,8 +396,12 @@ async function renderUpdates() {
 
   wrapper.innerHTML = `<div class="updates-loading">${tf("updates.loading", "Carregando...")}</div>`;
 
-  renderBanner();
-  renderFiltros();
+  if (ehModelo) {
+    ocultarPlataforma();
+  } else {
+    renderBanner();
+    renderFiltros();
+  }
 
   try {
     const res = await fetch("/api/updates", {
@@ -357,7 +413,7 @@ async function renderUpdates() {
     const { eventos } = await res.json();
 
     if (!eventos || !eventos.length) {
-      wrapper.innerHTML = `<p class="updates-vazio">${tf("updates.vazio", "Nenhuma novidade por aqui ainda.")}</p>`;
+      wrapper.innerHTML = `<p class="updates-vazio">${textoVazio()}</p>`;
       document.getElementById("criadorasSection")?.style && (document.getElementById("criadorasSection").style.display = "none");
       return;
     }
@@ -380,8 +436,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (typeof whenI18nReady === "function") await whenI18nReady();
   renderUpdates();
   window.addEventListener("languageChanged", () => {
-    renderBanner();
-    renderFiltros();
+    if (!ehModelo) {
+      renderBanner();
+      renderFiltros();
+    }
     if (_eventosCache) renderCards(_eventosCache);
   });
 });

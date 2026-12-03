@@ -1,0 +1,14 @@
+.ps-caixa{ margin-top:12px; }
+.ps-caixa:not(:empty){ border-top:1px solid #eee; padding-top:12px; }
+.ps-reacoes{ display:flex; gap:8px; margin-bottom:8px; }
+.ps-reacao{ border:1px solid #e5e5e5; background:#fff; color:#333; border-radius:999px; padding:6px 12px; cursor:pointer; font-size:16px; }
+.ps-reacao.ativa{ border-color:#7B2CFF; background:#f3e8ff; }
+.ps-comentario{ margin:8px 0; font-size:14px; color:#333; word-break:break-word; }
+.ps-comentario p{ margin:0; white-space:pre-wrap; }
+.ps-resposta{ margin-left:22px; }
+.ps-acoes{ display:flex; gap:12px; }
+.ps-link{ border:none; background:none; padding:4px 0; color:#888; font-size:12px; cursor:pointer; }
+.ps-form{ display:flex; gap:8px; align-items:center; margin-top:8px; }
+.ps-form textarea{ flex:1; min-width:0; border:1px solid #ddd; border-radius:12px; padding:8px 12px; font:inherit; font-size:16px; resize:vertical; }
+.ps-enviar{ border:none; border-radius:999px; background:#7B2CFF; color:#fff; padding:8px 14px; cursor:pointer; }
+.ps-nota{ display:block; margin-top:6px; color:#999; font-size:12px; }

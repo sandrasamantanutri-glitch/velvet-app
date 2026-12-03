@@ -1665,6 +1665,9 @@ async function carregarPremium() {
       }
 
       container.appendChild(card);
+
+      // Reações e comentários: só para a dona ou quem desbloqueou o post
+      if (podeVer) window.PremiumSocial?.montar(card, item.id);
     });
 
     // Preenche preços convertidos para a moeda do país do utilizador
