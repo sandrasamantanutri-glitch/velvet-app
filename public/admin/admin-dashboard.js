@@ -2919,6 +2919,7 @@ function imprimirRelatorio() {
       <div class="card"><div class="card-label">Pagamentos a Agências</div><div class="card-value" style="color:#a855f7">${money(t.agencias)}</div></div>
       <div class="card"><div class="card-label">Despesas Operacionais</div><div class="card-value red">${money(t.despesas)}</div></div>
       <div class="card"><div class="card-label">Saldo da Empresa</div><div class="card-value purple">${money(t.saldo)}</div></div>
+      <div class="card"><div class="card-label">Saldo para Contabilidade</div><div class="card-value" style="color:#2563eb">${money(Number(t.saldo || 0) + Number(t.despesas || 0))}</div></div>
     </div>
 
     ${linhas.entradas.length ? `<h2>Entradas</h2>
