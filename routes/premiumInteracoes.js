@@ -2,6 +2,7 @@
 // Privacidade: cada cliente vê só a própria conversa; a modelo dona vê todas.
 const express = require("express");
 const rateLimit = require("express-rate-limit");
+const { registrarLog } = require("../utils/securityLog");
 
 const TIPOS = ["coracao", "fogo", "joia"];
 const MAX_TEXTO = 500;
@@ -97,6 +98,25 @@ module.exports = function premiumInteracoesRouter(db, auth) {
 
   const semAcesso = (res) => res.status(403).json({ error: "sem_acesso" });
 
+  // Registro permanente do que o cliente escreveu, para o admin (segurança e contestações)
+  async function logComentario(req, tipo, rotulo, c, texto) {
+    const r = await db.query(
+      `SELECT cl.nome, p.modelo_id FROM clientes cl
+         JOIN premium_posts p ON p.id = $2
+        WHERE cl.id = $1`,
+      [c.cliente_id, c.premium_post_id]
+    );
+    await registrarLog(db, {
+      tipo,
+      cliente_id: c.cliente_id,
+      modelo_id: r.rows[0]?.modelo_id,
+      // o número do comentário fica no fim: a migration usa isso para não duplicar
+      descricao: `${rotulo}: "${texto}" | cliente: ${r.rows[0]?.nome || "—"} | cliente_id: ${c.cliente_id} | post: ${c.premium_post_id} | comentário: #${c.id}`,
+      ip: req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket?.remoteAddress || null,
+      user_agent: req.headers["user-agent"]?.slice(0, 500) || null
+    });
+  }
+
   router.get("/:postId", rota(async (req, res) => {
     const { ator } = req;
     const { postId } = req.params;
@@ -115,7 +135,7 @@ module.exports = function premiumInteracoesRouter(db, auth) {
         `SELECT c.id, c.autor, c.parent_id, c.texto, c.criado_em, c.editado_em, ${nome} AS nome
            FROM premium_comentarios c
            LEFT JOIN clientes_dados cd ON cd.cliente_id = c.cliente_id
-          WHERE c.premium_post_id = $1 AND ${filtro("c")}
+          WHERE c.premium_post_id = $1 AND c.excluido_em IS NULL AND ${filtro("c")}
           ORDER BY c.criado_em, c.id`,
         params
       ),
@@ -177,7 +197,7 @@ module.exports = function premiumInteracoesRouter(db, auth) {
       if (!idValido(parentId)) return res.status(400).json({ error: "comentario_invalido" });
       const pai = await db.query(
         `SELECT cliente_id FROM premium_comentarios
-          WHERE id = $1 AND premium_post_id = $2 AND autor = 'cliente'`,
+          WHERE id = $1 AND premium_post_id = $2 AND autor = 'cliente' AND excluido_em IS NULL`,
         [parentId, postId]
       );
       if (!pai.rowCount) return res.status(404).json({ error: "comentario_invalido" });
@@ -189,13 +209,18 @@ module.exports = function premiumInteracoesRouter(db, auth) {
        VALUES ($1, $2, $3, $4, $5) RETURNING id`,
       [postId, clienteId, ator.role, parentId, texto]
     );
+    if (ator.role === "cliente") {
+      await logComentario(req, "comentario_premium", "Comentário premium",
+        { id: r.rows[0].id, cliente_id: clienteId, premium_post_id: postId }, texto);
+    }
     res.status(201).json({ id: r.rows[0].id });
   }));
 
   async function buscarComentario(id) {
     if (!idValido(id)) return null;
     const r = await db.query(
-      `SELECT id, premium_post_id, cliente_id, autor FROM premium_comentarios WHERE id = $1`,
+      `SELECT id, premium_post_id, cliente_id, autor, texto FROM premium_comentarios
+        WHERE id = $1 AND excluido_em IS NULL`,
       [id]
     );
     return r.rows[0] || null;
@@ -216,10 +241,16 @@ module.exports = function premiumInteracoesRouter(db, auth) {
       `UPDATE premium_comentarios SET texto = $2, editado_em = NOW() WHERE id = $1`,
       [c.id, texto]
     );
+    if (c.autor === "cliente") {
+      // guarda o texto anterior: editar não apaga a prova
+      await logComentario(req, "comentario_premium_editado", "Comentário premium editado",
+        c, `${c.texto}" → "${texto}`);
+    }
     res.json({ ok: true });
   }));
 
-  // Cliente apaga o próprio (mesmo sem VIP); modelo apaga qualquer um dos seus posts
+  // Cliente apaga o próprio (mesmo sem VIP); modelo apaga qualquer um dos seus posts.
+  // Nada é removido do banco: o comentário (e as respostas) só ficam inativos.
   router.delete("/comentarios/:id", limite, rota(async (req, res) => {
     const { ator } = req;
     const c = await buscarComentario(req.params.id);
@@ -230,7 +261,15 @@ module.exports = function premiumInteracoesRouter(db, auth) {
       : c.autor === "cliente" && Number(c.cliente_id) === Number(ator.id);
     if (!pode) return semAcesso(res);
 
-    await db.query(`DELETE FROM premium_comentarios WHERE id = $1`, [c.id]);
+    await db.query(
+      `UPDATE premium_comentarios SET excluido_em = NOW(), excluido_por = $2
+        WHERE (id = $1 OR parent_id = $1) AND excluido_em IS NULL`,
+      [c.id, ator.role]
+    );
+    if (c.autor === "cliente") {
+      await logComentario(req, "comentario_premium_excluido",
+        `Comentário premium excluído pelo(a) ${ator.role}`, c, c.texto);
+    }
     res.json({ ok: true });
   }));
 

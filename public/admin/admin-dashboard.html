@@ -278,6 +278,7 @@
     <div class="tab-content active" id="tab-logsClientes">
       <div class="page-actions" style="flex-wrap:wrap;gap:8px;">
         <input type="text" id="logClienteId" placeholder="Buscar por cliente_id" class="input-search" style="width:180px;">
+        <input type="text" id="logBusca" placeholder="Buscar no texto / comentário" class="input-search" style="width:240px;">
         <select id="logTipo" class="input-select" style="width:220px;">
           <option value="">Todos os tipos</option>
           <option value="assinatura_vip">Assinatura VIP</option>
@@ -287,6 +288,9 @@
           <option value="visualizacao_premium">Visualização Premium Feed</option>
           <option value="compra_midia_chat">Compra Mídia Chat</option>
           <option value="compra_premium">Compra Premium</option>
+          <option value="comentario_premium">Comentário Premium</option>
+          <option value="comentario_premium_editado">Comentário Premium editado</option>
+          <option value="comentario_premium_excluido">Comentário Premium excluído</option>
         </select>
         <select id="logMes" class="input-select" style="width:160px;"></select>
         <button class="btn btn-primary" onclick="buscarSecurityLogs(1)">Buscar</button>

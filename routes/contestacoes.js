@@ -358,7 +358,37 @@ router.get('/:identificador', async (req, res) => {
       oc.rascunhos = oc.historico;
     }
 
+    // Comentários Premium escritos pelo cliente, inclusive os excluídos.
+    // Falha aqui não pode derrubar o restante do relatório.
+    let comentariosPremium = [];
+    let comentariosLogs = [];
+    try {
+      [{ rows: comentariosPremium }, { rows: comentariosLogs }] = await Promise.all([
+        db.query(
+          `SELECT k.id, k.premium_post_id, k.texto, k.criado_em, k.editado_em,
+                  k.excluido_em, k.excluido_por, m.nome AS modelo_nome
+             FROM premium_comentarios k
+             JOIN premium_posts p ON p.id = k.premium_post_id
+             JOIN modelos m ON m.id = p.modelo_id
+            WHERE k.cliente_id = $1 AND k.autor = 'cliente'
+            ORDER BY k.criado_em DESC`,
+          [clienteId]
+        ),
+        db.query(
+          `SELECT tipo, descricao, ip, created_at FROM security_logs
+            WHERE cliente_id = $1
+              AND tipo IN ('comentario_premium', 'comentario_premium_editado', 'comentario_premium_excluido')
+            ORDER BY created_at DESC`,
+          [clienteId]
+        )
+      ]);
+    } catch (comErr) {
+      console.error('Busca de comentários premium falhou:', comErr.message);
+    }
+
     res.json({
+      comentarios_premium: comentariosPremium,
+      comentarios_premium_logs: comentariosLogs,
       cliente,
       aceite_termos: aceiteTermosRes.rows,
       pagamentos_cartao: pagamentosCartao,

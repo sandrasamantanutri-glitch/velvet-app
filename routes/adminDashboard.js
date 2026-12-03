@@ -710,7 +710,7 @@ router.get("/seguranca", authAdmin, async (req, res) => {
 
 router.get("/security-logs", authAdmin, async (req, res) => {
   try {
-    const { cliente_id, tipo, mes } = req.query;
+    const { cliente_id, tipo, mes, busca } = req.query;
     const { limit, offset, page } = paginate(req.query);
 
     const params = [];
@@ -724,6 +724,12 @@ router.get("/security-logs", authAdmin, async (req, res) => {
     if (tipo && typeof tipo === 'string' && tipo.trim()) {
       params.push(tipo.trim());
       conditions.push(`sl.tipo = $${params.length}`);
+    }
+
+    // Busca por trecho do texto (ex.: o que foi escrito no comentário)
+    if (typeof busca === 'string' && busca.trim()) {
+      params.push(`%${busca.trim().replace(/[\\%_]/g, '\\$&')}%`);
+      conditions.push(`sl.descricao ILIKE $${params.length}`);
     }
 
     const m = parseMes(mes);

@@ -5909,7 +5909,7 @@ async function buscarEventosComentarios(modeloId) {
       c.criado_em AS evento_em
     FROM (
       SELECT 'comentario' AS tipo, NULL AS reacao, premium_post_id, cliente_id, texto, criado_em
-        FROM premium_comentarios WHERE autor = 'cliente'
+        FROM premium_comentarios WHERE autor = 'cliente' AND excluido_em IS NULL
       UNION ALL
       SELECT 'reacao', tipo, premium_post_id, cliente_id, NULL, criado_em
         FROM premium_reacoes

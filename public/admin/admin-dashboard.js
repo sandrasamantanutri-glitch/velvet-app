@@ -1295,6 +1295,33 @@ const termosCompletos = `
     </div>
   `;
 
+  const comentarioRows = (data.comentarios_premium || []).map(k => `
+    <tr>
+      <td>${k.id}</td>
+      <td>${escapeHtml(k.modelo_nome || '—')}</td>
+      <td>${k.premium_post_id}</td>
+      <td style="white-space:pre-wrap;word-break:break-word;">${escapeHtml(k.texto)}</td>
+      <td>${fmtDateTime(k.criado_em)}</td>
+      <td>${k.editado_em ? fmtDateTime(k.editado_em) : '—'}</td>
+      <td>${k.excluido_em ? `Excluído pelo(a) ${escapeHtml(k.excluido_por)} em ${fmtDateTime(k.excluido_em)}` : 'Ativo'}</td>
+    </tr>
+  `).join('') || emptyRow(7);
+
+  const historicoComentarios = (data.comentarios_premium_logs || []).map(l =>
+    `<li>${fmtDateTime(l.created_at)} — ${escapeHtml(l.descricao)} — IP ${escapeHtml(l.ip || '—')}</li>`
+  ).join('');
+
+  const comentariosPremium = `
+    <div class="card contestacao-print">
+      <h3>5.5 Comentários em Conteúdo Premium</h3>
+      <table class="table">
+        <thead><tr><th>#</th><th>Modelo</th><th>Post</th><th>Texto atual</th><th>Escrito em</th><th>Editado em</th><th>Situação</th></tr></thead>
+        <tbody>${comentarioRows}</tbody>
+      </table>
+      ${historicoComentarios ? `<h4>Histórico (log)</h4><ul>${historicoComentarios}</ul>` : ''}
+    </div>
+  `;
+
   const midiaRows = (data.midias_chat || []).map(m => {
     const conteudos = (m.conteudos || []).map(c => `${c.tipo_conteudo}${c.descricao ? ' - ' + c.descricao : ''}`).join('<br>') || '—';
     return `
@@ -1489,6 +1516,7 @@ const termosCompletos = `
     ${pagamentos}
     ${vip}
     ${premium}
+    ${comentariosPremium}
     ${midias}
     ${visitas}
     ${suporte}
@@ -1702,9 +1730,9 @@ pageLoaders.seguranca = function () {
   carregarSeguranca(1);
   $('segurancaMes').onchange = () => carregarSeguranca(1);
 
-  $('logClienteId').addEventListener('keydown', e => {
+  ['logClienteId', 'logBusca'].forEach(id => $(id).addEventListener('keydown', e => {
     if (e.key === 'Enter') buscarSecurityLogs(1);
-  });
+  }));
 };
 
 const TIPO_LABELS = {
@@ -1714,7 +1742,10 @@ const TIPO_LABELS = {
   visualizacao_midia_chat: 'Visualização Mídia Chat',
   visualizacao_premium:    'Visualização Premium Feed',
   compra_midia_chat:       'Compra Mídia Chat',
-  compra_premium:          'Compra Premium'
+  compra_premium:          'Compra Premium',
+  comentario_premium:          'Comentário Premium',
+  comentario_premium_editado:  'Comentário Premium editado',
+  comentario_premium_excluido: 'Comentário Premium excluído'
 };
 
 const TIPO_BADGES = {
@@ -1724,7 +1755,10 @@ const TIPO_BADGES = {
   visualizacao_midia_chat: 'badge-warning',
   visualizacao_premium:    'badge-warning',
   compra_midia_chat:       'badge-success',
-  compra_premium:          'badge-success'
+  compra_premium:          'badge-success',
+  comentario_premium:          'badge-info',
+  comentario_premium_editado:  'badge-warning',
+  comentario_premium_excluido: 'badge-error'
 };
 
 async function buscarSecurityLogs(page) {
@@ -1734,7 +1768,10 @@ async function buscarSecurityLogs(page) {
     const tipo = $('logTipo').value || '';
     const mes  = $('logMes').value || '';
 
+    const busca = ($('logBusca').value || '').trim();
+
     let url = `/admin/dashboard/security-logs?page=${page}&limit=25`;
+    if (busca)      url += `&busca=${encodeURIComponent(busca)}`;
     if (cliente_id) url += `&cliente_id=${encodeURIComponent(cliente_id)}`;
     if (tipo)       url += `&tipo=${encodeURIComponent(tipo)}`;
     if (mes)        url += `&mes=${encodeURIComponent(mes)}`;
@@ -1754,10 +1791,10 @@ async function buscarSecurityLogs(page) {
           <td>${r.id}</td>
           <td><span class="badge ${badgeClass}">${label}</span></td>
           <td>${r.cliente_id || '—'}</td>
-          <td>${r.cliente_nome || '—'}</td>
+          <td>${escapeHtml(r.cliente_nome || '—')}</td>
           <td>${r.modelo_id || '—'}</td>
-          <td style="max-width:320px;white-space:normal;font-size:12px;">${r.descricao || '—'}</td>
-          <td style="font-size:11px;">${r.ip || '—'}</td>
+          <td style="max-width:320px;white-space:normal;font-size:12px;">${escapeHtml(r.descricao || '—')}</td>
+          <td style="font-size:11px;">${escapeHtml(r.ip || '—')}</td>
           <td>${fmtDateTime(r.created_at)}</td>
         </tr>
       `;
@@ -1772,6 +1809,7 @@ async function buscarSecurityLogs(page) {
 function limparFiltrosLogs() {
   $('logClienteId').value = '';
   $('logTipo').value = '';
+  $('logBusca').value = '';
   buscarSecurityLogs(1);
 }
 
