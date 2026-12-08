@@ -2,7 +2,24 @@
    VELVET agency DASHBOARD — JS
    ======================================== */
 
+  // Acesso de suporte vindo do admin: #imp=<token>
+  let modoSuporte = false;
+  if (location.hash.startsWith("#imp=")) {
+    localStorage.setItem("token_agency", decodeURIComponent(location.hash.slice(5)));
+    history.replaceState(null, "", location.pathname + location.search);
+    modoSuporte = true;
+  }
+
   const token = localStorage.getItem("token_agency");
+
+  if (modoSuporte) {
+    document.addEventListener("DOMContentLoaded", () => {
+      const b = document.createElement("div");
+      b.textContent = "Modo suporte (admin) — sessão de 1h";
+      b.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:9999;background:#f59e0b;color:#000;text-align:center;font:600 13px sans-serif;padding:4px";
+      document.body.appendChild(b);
+    });
+  }
 
 if (!token) {
   window.location.href = "/agencias/login.html";
@@ -896,7 +913,7 @@ async function carregarModelos(page) {
     tbody.innerHTML = (data.rows || []).map(r => `
       <tr>
         <td>${r.id}</td>
-        <td>${r.nome}</td>
+        <td>${r.nome_exibicao || r.nome}</td>
         <td>${r.email || '—'}</td>
         <td>${r.verificada ? '<span class="badge badge-success">Sim</span>' : '<span class="badge badge-muted">Não</span>'}</td>
         <td>${r.feed ? '<span class="badge badge-success">Sim</span>' : '<span class="badge badge-muted">Não</span>'}</td>
@@ -913,8 +930,9 @@ async function carregarModelos(page) {
 
 async function editarModelo(id) {
   try {
-    const [data, agencias] = await Promise.all([
+    const [data, dadosExtra] = await Promise.all([
       fetchJSON('/agency/dashboard/modelos/' + id),
+      fetchJSON('/agency/dashboard/modelos-dados/' + id).catch(() => ({}))
     ]);
 
     openEditModal('Editar Modelo #' + id, '/agency/dashboard/modelos/' + id, 'PUT', [
@@ -927,6 +945,13 @@ async function editarModelo(id) {
           { value: 'mulher', label: 'Mulher' },
           { value: 'homem', label: 'Homem' },
           { value: 'nao_binario', label: 'Não binário' }
+        ]
+      },
+      { name: 'classificacao_conteudo', label: 'Tipo de Conteúdo', type: 'select', value: dadosExtra.classificacao_conteudo || '', options: [
+          { value: '', label: 'Não definido' },
+          { value: 'social', label: '🌍 Social' },
+          { value: 'premium', label: '🔥 Premium' },
+          { value: 'adulto', label: '🔒 Privado' }
         ]
       },
       { name: 'created_at_view', label: 'Criado em', value: fmtDateTime(data.created_at), disabled: true},
@@ -949,8 +974,7 @@ async function verDadosModelo(id) {
       { name: 'estado', label: 'Estado', value: data.estado },
       { name: 'cidade', label: 'Cidade', value: data.cidade },
       { name: 'instagram', label: 'Instagram', value: data.instagram },
-      { name: 'tiktok', label: 'TikTok', value: data.tiktok },
-      { name: 'vip_preco', label: 'Preço VIP', type: 'number', value: data.vip_preco }
+      { name: 'tiktok', label: 'TikTok', value: data.tiktok }
     ], () => carregarModelos(1));
   } catch (err) { toast('Erro: ' + err.message, 'error'); }
 }
@@ -1204,6 +1228,16 @@ async function popularSelectModeloSeVazio(selectId) {
 // ========== TRANSAÇÕES ==========
 
 let _txPage = 1;
+let _txMetodo = '';
+
+function setTxMetodo(m) {
+  _txMetodo = m;
+  _txPage = 1;
+  document.querySelectorAll('#txMetodoTabs button').forEach(b => {
+    b.className = 'btn ' + (b.dataset.metodo === m ? 'btn-primary' : 'btn-ghost');
+  });
+  carregarTransacoes();
+}
 let _txTotalPages = 1;
 
 pageLoaders.transacoes = async function () {
@@ -1228,6 +1262,7 @@ async function carregarTransacoes() {
   const params   = new URLSearchParams({ page: _txPage });
   if (mes)      params.set('mes', mes);
   if (modeloId) params.set('modelo_id', modeloId);
+  if (_txMetodo) params.set('metodo', _txMetodo);
 
   const money = v => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -1252,64 +1287,61 @@ async function carregarTransacoes() {
     if (hintAgen) hintAgen.textContent = mes ? 'c/ previsão p/ liberar neste mês' : 'stripe pendente (acumulado)';
 
     const fmtDia = d => { const s = String(d||'').substring(0,10); const [y,mo,dd]=s.split('-'); return dd&&mo&&y?`${dd}/${mo}/${y}`:''; };
+    const fmtHora = d => new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+    const fmtDiaSP = d => new Date(d).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 
-    function renderDesbloqueados(row) {
-      const libs = row.liberacoes || [];
-      if (!libs.length) return '<span style="opacity:0.35">—</span>';
-      return libs.map(lib => {
-        const dt       = fmtDia(lib.data);
-        const total    = Number(lib.modelo || 0) + Number(lib.agencia || 0);
-        const libMod   = Number(lib.modelo  || 0);
-        const libAgen  = Number(lib.agencia || 0);
-        return `<div style="margin-bottom:4px">
-          <span class="badge badge-success" style="font-size:11px">${dt}</span>
-          <span style="font-size:12px;margin-left:4px">${money(total)}</span>
-          ${representa ? '' : `<br><small style="opacity:.65;font-size:11px">${money(libMod)} modelo · ${money(libAgen)} ag.</small>`}
-        </div>`;
-      }).join('');
-    }
+    // Lista transação a transação (como no painel da modelo)
+    const lp = new URLSearchParams({ page: _txPage });
+    if (mes)      lp.set('mes', mes);
+    if (modeloId) lp.set('modelo_id', modeloId);
+    if (_txMetodo) lp.set('metodo', _txMetodo);
+    const lista = await fetchJSON(`/agency/dashboard/transacoes-lista?${lp}`);
 
-    function renderPrevisao(row) {
-      const pendMod = Number(row.pendente_modelo || 0);
-      if (pendMod <= 0) return '<span style="opacity:0.35">—</span>';
-      let dt = row.proxima_liberacao ? fmtDia(row.proxima_liberacao) : '?';
-      // Stripe ainda sem data confirmada (sincroniza 1x ao dia): estima compra + 30 dias
-      if (representa && !row.proxima_liberacao) {
-        const previsao = new Date(String(row.dia).substring(0, 10) + 'T00:00:00Z');
-        previsao.setUTCDate(previsao.getUTCDate() + 30);
-        dt = fmtDia(previsao.toISOString()) + ' (estimada)';
+    const tipoBadge = tipo => {
+      const cores = { assinatura: ['#e0f7fa', '#0e7490'], midia: ['#f3e8ff', '#7e22ce'] };
+      const [bg, fg] = cores[tipo] || ['#f1f5f9', '#475569'];
+      return `<span style="background:${bg};color:${fg};padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600">${escapeHtml(tipo || '—')}</span>`;
+    };
+    const gwBadge = gw => gw === 'stripe'
+      ? '<span style="background:#ede9fe;color:#6d28d9;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600">Cartão</span>'
+      : '<span style="background:#e0f2fe;color:#0369a1;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600">PIX</span>';
+    const statusCell = r => {
+      if (r.status === 'chargeback')
+        return '<span style="color:#dc2626;font-weight:600">✕ Chargeback</span>';
+      const lib = r.gateway !== 'stripe' || (r.disponivel_em && new Date(r.disponivel_em) <= new Date());
+      if (lib) {
+        return r.gateway === 'stripe'
+          ? `<span style="color:#16a34a;font-weight:600">✓ Liberado em ${fmtDiaSP(r.disponivel_em)}</span>`
+          : '<span style="color:#16a34a;font-weight:600">✓ Liberado</span>';
       }
-      return `<span class="badge badge-warning" style="font-size:11px">libera ${dt}</span>`;
-    }
+      const dt = r.disponivel_em ? fmtDiaSP(r.disponivel_em) : (() => {
+        const d = new Date(r.created_at); d.setUTCDate(d.getUTCDate() + 30); return fmtDiaSP(d) + ' (estimada)';
+      })();
+      return `<span style="color:#f59e0b;font-weight:600">◷ Libera ${dt}</span>`;
+    };
 
-    function renderPendentes(row) {
-      const pendMod  = Number(row.pendente_modelo  || 0);
-      const pendAgen = Number(row.pendente_agencia || 0);
-      const total = pendMod + pendAgen;
-      if (total <= 0) return '<span style="opacity:0.35">—</span>';
-      return `<span class="badge badge-warning">${money(total)}</span>`
-        + (representa ? '' : `<br><small style="opacity:.7;font-size:11px">${money(pendMod)} modelo</small>`);
-    }
+    $('tableTransacoes').querySelector('thead').innerHTML = `<tr>
+      <th>Data</th><th>Modelo</th><th>Tipo</th><th>Valor modelo</th>
+      ${representa ? '' : '<th>Agência</th>'}
+      <th>Método</th><th>Status</th><th>Cliente</th></tr>`;
 
     const tbody = $('tableTransacoes').querySelector('tbody');
-    tbody.innerHTML = (data.rows || []).map(r => {
-      const isPrev = r.is_prev_month;
-      const diaCell = isPrev
-        ? `${fmtDia(r.dia)}<br><small style="opacity:.6;font-size:10px">compra mês ant.</small>`
-        : fmtDia(r.dia);
-      const rowStyle = isPrev ? ' style="background:rgba(139,92,246,.04)"' : '';
-      return `<tr${rowStyle}>
-        <td>${diaCell}</td>
-        ${representa
-          ? `<td>${money(Number(r.ganhos_modelo || 0) + Number(r.pendente_modelo || 0))}</td>`
-          : `<td>${money(r.ganhos_modelo)}</td><td>${money(r.ganhos_agencia)}</td>`}
-        <td>${renderPendentes(r)}</td>
-        <td>${renderPrevisao(r)}</td>
-        <td>${renderDesbloqueados(r)}</td>
+    tbody.innerHTML = (lista.rows || []).map(r => {
+      const cb = r.status === 'chargeback';
+      const cor = cb ? '#dc2626' : '#16a34a';
+      return `<tr>
+        <td>${fmtDiaSP(r.created_at)}<br><small style="opacity:.6">${fmtHora(r.created_at)}</small></td>
+        <td>${escapeHtml(r.modelo_nome || '—')}</td>
+        <td>${tipoBadge(r.tipo)}</td>
+        <td style="color:${cor};font-weight:700;${cb ? 'text-decoration:line-through' : ''}">${money(r.valor_modelo)}</td>
+        ${representa ? '' : `<td style="color:#7c3aed;font-weight:600;${cb ? 'text-decoration:line-through' : ''}">${money(r.agency_fee)}</td>`}
+        <td>${gwBadge(r.gateway)}</td>
+        <td>${statusCell(r)}</td>
+        <td style="opacity:.6">#${r.cliente_id ?? '—'}</td>
       </tr>`;
-    }).join('') || `<tr><td colspan="${representa ? 5 : 6}" style="text-align:center;opacity:0.5">Sem transações</td></tr>`;
+    }).join('') || `<tr><td colspan="${representa ? 7 : 8}" style="text-align:center;opacity:0.5">Sem transações</td></tr>`;
 
-    _txTotalPages = data.totalPages || 1;
+    _txTotalPages = lista.totalPages || 1;
     renderTxPagination();
 
   } catch (err) {

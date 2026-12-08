@@ -3488,7 +3488,7 @@ async function carregarModelos(page) {
     tbody.innerHTML = (data.rows || []).map(r => `
       <tr>
         <td>${r.id}</td>
-        <td>${r.nome}</td>
+        <td>${r.nome_exibicao || r.nome}</td>
         <td>${r.email || '—'}</td>
         <td>${r.verificada ? '<span class="badge badge-success">Sim</span>' : '<span class="badge badge-muted">Não</span>'}</td>
         <td>${r.feed ? '<span class="badge badge-success">Sim</span>' : '<span class="badge badge-muted">Não</span>'}</td>
@@ -3585,8 +3585,7 @@ async function verDadosModelo(id) {
       { name: 'estado', label: 'Estado', value: data.estado },
       { name: 'cidade', label: 'Cidade', value: data.cidade },
       { name: 'instagram', label: 'Instagram', value: data.instagram },
-      { name: 'tiktok', label: 'TikTok', value: data.tiktok },
-      { name: 'vip_preco', label: 'Preço VIP', type: 'number', value: data.vip_preco }
+      { name: 'tiktok', label: 'TikTok', value: data.tiktok }
     ], () => carregarModelos(1));
   } catch (err) { toast('Erro: ' + err.message, 'error'); }
 }
@@ -5367,6 +5366,7 @@ pageLoaders.agencias = async function () {
             onclick="abrirEditarAgencia(${r.id}, '${(r.nome || '').replace(/'/g, "\\'")}', ${r.percentual_agencia ?? 0}, ${r.percentual_modelo ?? 0}, ${r.percentual_plataforma ?? 0})">
             Editar
           </button>
+          <button class="btn btn-sm" onclick="entrarComoAgencia(${r.id})">Entrar como agência</button>
         </td>
       </tr>
     `).join('') || emptyRow(8);
@@ -5480,6 +5480,33 @@ async function deletarPagAgencia(id) {
     await deleteJSON(`/admin/dashboard/pagamentos-agencias/${id}`);
     toast('Pagamento excluído', 'success');
     carregarPagamentosAgencias();
+  } catch (err) { toast('Erro: ' + err.message, 'error'); }
+}
+
+async function carregarAcessosSuporte() {
+  const tbody = $('tableAcessosSuporte').querySelector('tbody');
+  try {
+    const data = await fetchJSON('/admin/dashboard/agencias-impersonacoes');
+    tbody.innerHTML = (data || []).map(r => `
+      <tr>
+        <td>${r.created_at ? fmtDateTime(r.created_at) : '—'}</td>
+        <td>${r.admin_email ?? r.admin_id ?? '—'}</td>
+        <td>${r.agencia_nome ?? ('#' + r.agencia_id)}</td>
+        <td>${r.ip ?? '—'}</td>
+      </tr>
+    `).join('') || emptyRow(4);
+  } catch (err) {
+    console.error('Erro acessos de suporte:', err);
+    tbody.innerHTML = emptyRow(4);
+  }
+}
+
+async function entrarComoAgencia(id) {
+  if (!confirm('Entrar no painel desta agência? O acesso fica registado.')) return;
+  try {
+    const data = await postJSON(`/admin/dashboard/agencias/${id}/impersonar`, {});
+    // token vai no fragmento (#), que não é enviado ao servidor
+    window.open('/agencias/agency-dashboard.html#imp=' + encodeURIComponent(data.token), '_blank');
   } catch (err) { toast('Erro: ' + err.message, 'error'); }
 }
 

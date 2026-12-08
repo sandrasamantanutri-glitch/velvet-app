@@ -2901,7 +2901,7 @@ router.get("/modelos", authAdmin, async (req, res) => {
       params.push(`%${busca}%`);
       params.push(`%${busca}%`);
       params.push(busca);
-      where += ` AND (m.nome ILIKE $1 OR u.email ILIKE $2 OR m.id::text = $3)`;
+      where += ` AND (m.nome ILIKE $1 OR m.nome_exibicao ILIKE $1 OR u.email ILIKE $2 OR m.id::text = $3)`;
     }
 
     const countQ = await db.query(`
@@ -5643,6 +5643,72 @@ router.get("/agencias/:agenciaId/modelos", async (req, res) => {
   } catch (err) {
     console.error("Erro /agencias/:agenciaId/modelos:", err);
     res.status(500).json({ erro: "Erro interno" });
+  }
+});
+
+router.get("/agencias-impersonacoes", authAdmin, async (req, res) => {
+  try {
+    const { rows } = await db.query(`
+      SELECT i.id, i.admin_id, i.admin_email, i.agencia_id, i.ip, i.created_at,
+             a.nome AS agencia_nome
+      FROM agencia_impersonacoes i
+      LEFT JOIN agencias a ON a.id = i.agencia_id
+      ORDER BY i.created_at DESC
+      LIMIT 200
+    `);
+    res.json(rows);
+  } catch (err) {
+    if (err.code === "42P01") return res.json([]); // tabela ainda não existe
+    console.error("Erro listar impersonações:", err);
+    res.status(500).json({ error: "Erro ao carregar acessos de suporte" });
+  }
+});
+
+// Entrar como agência (suporte): token curto, sem expor senha, com registo de auditoria
+router.post("/agencias/:id/impersonar", authAdmin, async (req, res) => {
+  try {
+    const agenciaId = Number(req.params.id);
+    if (!agenciaId) return res.status(400).json({ error: "ID inválido" });
+
+    const { rows } = await db.query(
+      "SELECT id, email, nome FROM agencias WHERE id = $1 LIMIT 1",
+      [agenciaId]
+    );
+    if (!rows.length) return res.status(404).json({ error: "Agência não encontrada" });
+    const ag = rows[0];
+
+    let tv = 0;
+    try {
+      const r = await db.query("SELECT token_version FROM agencias WHERE id = $1", [agenciaId]);
+      tv = r.rows[0]?.token_version ?? 0;
+    } catch (_) { /* migration pendente */ }
+
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS agencia_impersonacoes (
+        id SERIAL PRIMARY KEY,
+        admin_id INTEGER NOT NULL,
+        admin_email TEXT,
+        agencia_id INTEGER NOT NULL,
+        ip TEXT,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      )`);
+    await db.query(
+      `INSERT INTO agencia_impersonacoes (admin_id, admin_email, agencia_id, ip)
+       VALUES ($1, $2, $3, $4)`,
+      [req.admin.id, req.admin.email, agenciaId, req.ip]
+    );
+
+    const jwt = require("jsonwebtoken");
+    const token = jwt.sign(
+      { id: ag.id, email: ag.email, role: "agencia", tv, imp_by: req.admin.id },
+      process.env.JWT_SECRET,
+      { expiresIn: "1h" }
+    );
+
+    res.json({ token, agencia: { id: ag.id, nome: ag.nome, email: ag.email } });
+  } catch (err) {
+    console.error("Erro impersonar agência:", err);
+    res.status(500).json({ error: "Erro ao entrar como agência" });
   }
 });
 

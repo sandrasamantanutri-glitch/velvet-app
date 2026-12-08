@@ -170,18 +170,15 @@
       <div class="kpi-card purple"><span>Total Agência Pendente</span><strong id="tx-pend-agencia">--</strong><small id="tx-pend-agencia-hint" style="display:none;font-size:0.7em;opacity:0.75;margin-top:2px;color:inherit;display:block"></small></div>
     </div>
 
+    <div id="txMetodoTabs" style="display:flex;gap:8px;margin-bottom:12px;">
+      <button class="btn btn-primary" data-metodo="" onclick="setTxMetodo('')">Todas</button>
+      <button class="btn btn-ghost" data-metodo="pix" onclick="setTxMetodo('pix')">PIX</button>
+      <button class="btn btn-ghost" data-metodo="cartao" onclick="setTxMetodo('cartao')">Cartão</button>
+    </div>
+
     <div class="card" style="overflow-x:auto;">
       <table class="table" id="tableTransacoes">
-        <thead>
-          <tr>
-            <th>Dia da Compra</th>
-            <th>Modelo</th>
-            <th>Agência</th>
-            <th>Pendentes</th>
-            <th>Previsto Liberar</th>
-            <th>Liberados</th>
-          </tr>
-        </thead>
+        <thead></thead>
         <tbody></tbody>
       </table>
       <div id="transacoesPagination" style="display:flex;gap:8px;justify-content:center;padding:12px 0;"></div>
@@ -212,7 +209,6 @@
     <div class="page-actions">
       <select id="acessosMes" class="input-select"></select>
     </div>
-    <div id="funilAcessos"></div>
     <h3 style="margin:8px 0">Cadastros por origem</h3>
     <div class="kpi-row">
       <div class="kpi-card purple"><span>Instagram</span><strong id="kpi-insta">--</strong></div>
@@ -230,6 +226,7 @@
         <canvas id="chartAcessosPie"></canvas>
       </div>
     </div>
+    <div id="funilAcessos"></div>
     <div class="card">
       <h3>Top Modelos com mais Cadastros</h3>
       <table class="table" id="tableAcessosTop">
@@ -362,7 +359,7 @@
     <div class="card">
       <h3>Modelos</h3>
       <table class="table" id="tableModelos">
-        <thead><tr><th>Modelo ID</th><th>Nome</th><th>Email</th><th>Verificada</th><th>Feed</th><th>Agência</th><th>Ações</th></tr></thead>
+        <thead><tr><th>Modelo ID</th><th>Nome de exibição</th><th>Email</th><th>Verificada</th><th>Feed</th><th>Agência</th><th>Ações</th></tr></thead>
         <tbody></tbody>
       </table>
       <div class="pagination" id="paginationModelos"></div>

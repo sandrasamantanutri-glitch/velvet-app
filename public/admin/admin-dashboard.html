@@ -741,7 +741,7 @@
     <div class="card">
       <h3>Modelos</h3>
       <table class="table" id="tableModelos">
-        <thead><tr><th>Modelo ID</th><th>Nome</th><th>Email</th><th>Verificada</th><th>Feed</th><th>Agência</th><th>Ações</th></tr></thead>
+        <thead><tr><th>Modelo ID</th><th>Nome de exibição</th><th>Email</th><th>Verificada</th><th>Feed</th><th>Agência</th><th>Ações</th></tr></thead>
         <tbody></tbody>
       </table>
       <div class="pagination" id="paginationModelos"></div>
@@ -1250,6 +1250,12 @@
 
  <!-- AGÊNCIAS -->
 <section class="page" id="page-agencias">
+  <div class="tabs" id="agenciasTabs">
+    <button class="tab active" data-tab="ag-lista">Agências</button>
+    <button class="tab" data-tab="ag-suporte" onclick="carregarAcessosSuporte()">Acessos de suporte</button>
+  </div>
+
+  <div class="tab-content active" id="tab-ag-lista">
   <div style="display: flex; gap: 10px; margin-bottom: 20px;">
     <button class="btn btn-primary" onclick="abrirAdicionarAgencia()">+ Adicionar Agência</button>
   </div>
@@ -1370,6 +1376,22 @@
       </thead>
       <tbody></tbody>
     </table>
+  </div>
+  </div>
+
+  <div class="tab-content" id="tab-ag-suporte">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <h3 style="margin:0">Acessos de suporte às agências</h3>
+        <button class="btn btn-secondary" onclick="carregarAcessosSuporte()">Atualizar</button>
+      </div>
+      <table class="table" id="tableAcessosSuporte">
+        <thead>
+          <tr><th>Data</th><th>Admin</th><th>Agência</th><th>IP</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
   </div>
 </section>
 

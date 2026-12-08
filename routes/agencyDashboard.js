@@ -1080,7 +1080,7 @@ router.get("/modelos", authAgencia, async (req, res) => {
       params.push(`%${busca}%`);
       params.push(`%${busca}%`);
       params.push(busca);
-      where += ` AND (m.nome ILIKE $2 OR u.email ILIKE $3 OR m.id::text = $4)`;
+      where += ` AND (m.nome ILIKE $2 OR m.nome_exibicao ILIKE $2 OR u.email ILIKE $3 OR m.id::text = $4)`;
     }
 
     const countQ = await db.query(`
@@ -1242,6 +1242,17 @@ router.put("/modelos/:id", authAgencia, async (req, res) => {
         UPDATE modelos_dados SET genero = $1, atualizado_em = NOW()
         WHERE modelo_id = $2 AND ativo = true
       `, [genero, modeloId]);
+    }
+
+    // Atualiza classificacao_conteudo em modelos_dados se enviado (modelo já validado como da agência)
+    if (Object.prototype.hasOwnProperty.call(fields, "classificacao_conteudo")) {
+      const classif = ["social", "premium", "adulto"].includes(fields.classificacao_conteudo)
+        ? fields.classificacao_conteudo
+        : null;
+      await db.query(`
+        UPDATE modelos_dados SET classificacao_conteudo = $1, atualizado_em = NOW()
+        WHERE modelo_id = $2
+      `, [classif, modeloId]);
     }
 
     // log de desativação / reativação
@@ -2347,6 +2358,7 @@ router.get("/transacoes", authAgencia, async (req, res) => {
   try {
     const agenciaId = req.agencia.id;
     const { mes, modelo_id } = req.query;
+    const metodo = ["pix", "cartao"].includes(req.query.metodo) ? req.query.metodo : null;
     const page  = Math.max(1, parseInt(req.query.page) || 1);
     const limit = 20;
     const offset = (page - 1) * limit;
@@ -2360,6 +2372,10 @@ router.get("/transacoes", authAgencia, async (req, res) => {
 
     const filterArr  = [...baseFilter];
     const rowsParams = [...baseParams];
+
+    // Aba PIX = gateways que não são Stripe; aba Cartão = Stripe
+    if (metodo === "pix")    filterArr.push("t.gateway IS DISTINCT FROM 'stripe'");
+    if (metodo === "cartao") filterArr.push("t.gateway = 'stripe'");
 
     let firstDayStr = null, lastDayStr = null;
 
@@ -2389,7 +2405,9 @@ router.get("/transacoes", authAgencia, async (req, res) => {
     // Stripe liberado/pendente com disponivel_em UTC no mês selecionado (qualquer mês de compra)
     // Mesma referência de data que a tabela usa para exibir dia_lib
     let stripeDisponiveisMesQ = null;
-    if (m) {
+    if (m && metodo === "pix") {
+      stripeDisponiveisMesQ = Promise.resolve({ rows: [{ lib_modelo: 0, lib_agencia: 0, pend_modelo: 0, pend_agencia: 0 }] });
+    } else if (m) {
       const mesBaseFilter = ["m.agencia_id = $1", "t.status = 'pago'", "t.gateway = 'stripe'",
         "t.disponivel_em IS NOT NULL"];
       const mesParams = [agenciaId];
@@ -2502,6 +2520,9 @@ router.get("/transacoes", authAgencia, async (req, res) => {
       stripeDisponiveisMesQ || Promise.resolve(null),
     ]);
 
+    // Aba PIX: não há desbloqueios Stripe a mostrar
+    if (metodo === "pix") { libRowsQ.rows = []; extraLibRowsQ.rows = []; }
+
     // libMap: liberações das compras do mês atual, keyed por dia_compra
     const libMap = {};
     for (const r of libRowsQ.rows) {
@@ -2559,6 +2580,57 @@ router.get("/transacoes", authAgencia, async (req, res) => {
     });
   } catch (err) {
     console.error("Erro transacoes agencia:", err);
+    res.status(500).json({ erro: "Erro interno" });
+  }
+});
+
+// Lista de transações individuais (uma a uma), paginada, com filtro de mês / modelo / método
+router.get("/transacoes-lista", authAgencia, async (req, res) => {
+  try {
+    const agenciaId = req.agencia.id;
+    const page   = Math.max(1, parseInt(req.query.page) || 1);
+    const limit  = 30;
+    const offset = (page - 1) * limit;
+
+    const params = [agenciaId];
+    const where = ["m.agencia_id = $1", "t.status IN ('pago','chargeback')"];
+
+    const modeloId = Number(req.query.modelo_id);
+    if (modeloId > 0) { params.push(modeloId); where.push(`t.modelo_id = $${params.length}`); }
+    if (req.query.metodo === "pix")    where.push("t.gateway IS DISTINCT FROM 'stripe'");
+    if (req.query.metodo === "cartao") where.push("t.gateway = 'stripe'");
+
+    if (/^\d{4}-\d{2}$/.test(req.query.mes || "")) {
+      const [ano, mesNum] = req.query.mes.split("-").map(Number);
+      params.push(ano, mesNum);
+      where.push(`EXTRACT(YEAR  FROM t.created_at AT TIME ZONE 'America/Sao_Paulo') = $${params.length - 1}
+                  AND EXTRACT(MONTH FROM t.created_at AT TIME ZONE 'America/Sao_Paulo') = $${params.length}`);
+    }
+
+    const countQ = await db.query(`
+      SELECT COUNT(*) AS count
+      FROM transacoes_agency t
+      JOIN modelos m ON m.id = t.modelo_id
+      WHERE ${where.join(" AND ")}
+    `, params);
+
+    params.push(limit, offset);
+    const { rows } = await db.query(`
+      SELECT t.id, t.modelo_id,
+             COALESCE(m.nome_exibicao, m.nome) AS modelo_nome,
+             t.cliente_id, t.tipo, t.gateway, t.status,
+             t.valor_bruto, t.valor_modelo, t.agency_fee,
+             t.created_at, t.disponivel_em
+      FROM transacoes_agency t
+      JOIN modelos m ON m.id = t.modelo_id
+      WHERE ${where.join(" AND ")}
+      ORDER BY t.created_at DESC
+      LIMIT $${params.length - 1} OFFSET $${params.length}
+    `, params);
+
+    res.json({ rows, totalPages: Math.ceil(Number(countQ.rows[0].count || 0) / limit), page });
+  } catch (err) {
+    console.error("Erro transacoes-lista agencia:", err);
     res.status(500).json({ erro: "Erro interno" });
   }
 });
