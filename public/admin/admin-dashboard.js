@@ -172,24 +172,24 @@ function formatDateInput(value) {
 const navItems = document.querySelectorAll('.nav-item');
 const pages = document.querySelectorAll('.page');
 const pageTitles = {
-  overview: 'Visao Geral',
+  overview: 'Visão Geral',
   acessos: 'Acessos por Origem',
   admins: 'Administradores',
-  seguranca: 'Seguranca & Historico',
+  seguranca: 'Segurança & Histórico',
   bloqueios: 'Bloqueios',
-  verificacoes: 'Verificacoes',
+  verificacoes: 'Verificações',
   lancamentos: 'Faturamentos',
   fechamento: 'Fechamento Mensal',
-  bancarios: 'Dados Bancarios',
+  bancarios: 'Dados Bancários',
   modelos: 'Modelos',
   ranking: 'Ranking',
   financeiro: 'Financeiro (Rastreio)',
-  transacoes: 'Transacoes por Modelo',
+  transacoes: 'Transações por Modelo',
   password: 'Reset de Senhas',
   vip: 'Assinaturas VIP',
   'saques-modelos': 'Saques de Modelos',
   'pagamentos-modelo': 'Pagamentos a Modelos',
-  agencias: 'Agencias',
+  agencias: 'Agências',
   chargebacks: 'Chargebacks',
   despesas: 'Despesas Operacionais',
   suporte: 'Suporte ao Cliente',
@@ -200,7 +200,10 @@ const pageTitles = {
   'pix-modelos': 'PIX por Modelo',
   contestacoes: 'Contestações',
   ocorrencias: 'Ocorrências',
-  chatters: 'Chat Agência'
+  chatters: 'Chat Agência',
+  emails: 'Emails',
+  newsletter: 'Newsletter',
+  'restricoes-cliente': 'Restrições cliente'
 };
 
 const pageLoaders = {};
