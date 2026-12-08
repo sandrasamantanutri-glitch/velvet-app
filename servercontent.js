@@ -196,9 +196,13 @@ async function processarAllmessageJob(jobId, {
     const clientesRes = await db.query(
       `
       SELECT cliente_id
-      FROM vip_subscriptions
-      WHERE modelo_id = $1
-        AND ativo = true
+      FROM vip_subscriptions vs
+      WHERE vs.modelo_id = $1
+        AND vs.ativo = true
+        AND NOT EXISTS (
+          SELECT 1 FROM cliente_modelo_restricoes r
+          WHERE r.cliente_id = vs.cliente_id AND r.modelo_id = vs.modelo_id
+        )
       `,
       [modelo_id]
     );
@@ -2019,6 +2023,105 @@ router.get("/allmessage/conteudos/:modelo_id", auth, requireRole("admin", "model
     }
   }
 );
+
+// ===========================
+// PPV PELA AGÊNCIA (envia no chat da modelo selecionada)
+// ===========================
+
+async function modeloDaAgencia(agenciaId, modeloId) {
+  const r = await db.query(
+    "SELECT 1 FROM modelos WHERE id = $1 AND agencia_id = $2",
+    [modeloId, agenciaId]
+  );
+  return r.rowCount > 0;
+}
+
+router.get("/agencia/ppv/modelos", authAgencia, async (req, res) => {
+  try {
+    const { rows } = await db.query(`
+      SELECT m.id AS modelo_id,
+             COALESCE(m.nome_exibicao, m.nome) AS nome,
+             (SELECT COUNT(*) FROM vip_subscriptions vs
+                WHERE vs.modelo_id = m.id AND vs.ativo = true
+                  AND NOT EXISTS (SELECT 1 FROM cliente_modelo_restricoes r
+                                  WHERE r.cliente_id = vs.cliente_id AND r.modelo_id = vs.modelo_id)
+             )::int AS vips
+      FROM modelos m
+      WHERE m.agencia_id = $1 AND m.ativo = true
+      ORDER BY COALESCE(m.nome_exibicao, m.nome)
+    `, [req.agencia.id]);
+    res.json(rows);
+  } catch (err) {
+    console.error("Erro PPV agência modelos:", err);
+    res.status(500).json({ error: "Erro interno" });
+  }
+});
+
+router.get("/agencia/ppv/conteudos/:modelo_id", authAgencia, async (req, res) => {
+  try {
+    const modeloId = Number(req.params.modelo_id);
+    if (!modeloId || !(await modeloDaAgencia(req.agencia.id, modeloId))) return res.json([]);
+    const { rows } = await db.query(`
+      SELECT id, url, thumbnail_url, tipo
+      FROM conteudos
+      WHERE modelo_id = $1 AND tipo_conteudo = 'venda' AND ativo = true
+      ORDER BY id DESC
+    `, [modeloId]);
+    res.json(rows);
+  } catch (err) {
+    console.error("Erro PPV agência conteudos:", err);
+    res.json([]);
+  }
+});
+
+router.post("/agencia/ppv/enviar", authAgencia, async (req, res) => {
+  try {
+    const modeloId = Number(req.body.modelo_id);
+    const texto = String(req.body.texto || "").trim();
+    const preco = Number(req.body.preco) || 0;
+    const modo_teste = !!req.body.modo_teste;
+    let conteudos = Array.isArray(req.body.conteudos) ? req.body.conteudos.map(Number).filter(Boolean) : [];
+
+    if (!modeloId || !texto) return res.status(400).json({ error: "Dados inválidos" });
+    if (!(await modeloDaAgencia(req.agencia.id, modeloId))) {
+      return res.status(403).json({ error: "Modelo não pertence a esta agência" });
+    }
+    if (conteudos.length) {
+      const ok = await db.query(
+        "SELECT id FROM conteudos WHERE id = ANY($1::int[]) AND modelo_id = $2 AND tipo_conteudo = 'venda' AND ativo = true",
+        [conteudos, modeloId]
+      );
+      conteudos = ok.rows.map(r => r.id);
+    }
+    if (conteudos.length && preco <= 0) return res.status(400).json({ error: "Informe o preço do PPV" });
+
+    const jobId = crypto.randomUUID();
+    allmessageJobs.set(jobId, {
+      jobId, status: "processando", modelo_id: modeloId, agencia_id: req.agencia.id,
+      total: 0, processados: 0, enviados: 0, falhas: 0, percentual: 0,
+      modo_teste, criado_em: new Date().toISOString(), error: null
+    });
+    res.json({ ok: true, jobId });
+
+    processarAllmessageJob(jobId, { modelo_id: modeloId, texto, preco, conteudos, modo_teste })
+      .catch(err => {
+        console.error("❌ ERRO JOB PPV AGÊNCIA:", err);
+        const job = allmessageJobs.get(jobId);
+        if (job) { job.status = "erro"; job.error = err.message; }
+      });
+  } catch (err) {
+    console.error("Erro PPV agência enviar:", err);
+    res.status(500).json({ error: "Erro interno" });
+  }
+});
+
+router.get("/agencia/ppv/status/:jobId", authAgencia, (req, res) => {
+  const job = allmessageJobs.get(req.params.jobId);
+  if (!job || job.agencia_id !== req.agencia.id) {
+    return res.status(404).json({ error: "Job não encontrado ou expirado" });
+  }
+  res.json(job);
+});
 
 router.get("/modelo/conteudos", auth, authModelo, async (req, res) => {
   const modelo_id = req.user.id;

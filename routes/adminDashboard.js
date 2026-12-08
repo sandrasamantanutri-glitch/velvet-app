@@ -6911,7 +6911,7 @@ router.get("/restricoes-cliente", authAdmin, async (req, res) => {
     const q = String(req.query.q || "").trim();
 
     const where = q
-      ? `WHERE (u.email ILIKE $3 OR m.nome_exibicao ILIKE $3 OR c.id::text = $4 OR m.id::text = $4)`
+      ? `WHERE (u.email ILIKE $3 OR m.nome_exibicao ILIKE $3 OR ag.nome ILIKE $3 OR c.id::text = $4 OR m.id::text = $4)`
       : "";
 
     const params = q ? [limit, offset, `%${q}%`, q] : [limit, offset];
@@ -6922,6 +6922,7 @@ router.get("/restricoes-cliente", authAdmin, async (req, res) => {
        JOIN clientes c ON c.id = r.cliente_id
        JOIN modelos  m ON m.id = r.modelo_id
        JOIN users    u ON u.id = c.user_id
+       LEFT JOIN agencias ag ON ag.id = NULLIF(to_jsonb(r)->>'criado_por_agencia_id', '')::int
        ${where}`,
       q ? [`%${q}%`, q] : []
     );
@@ -6935,11 +6936,13 @@ router.get("/restricoes-cliente", authAdmin, async (req, res) => {
         r.modelo_id,
         m.nome_exibicao AS modelo_nome,
         r.motivo,
-        r.criado_em
+        r.criado_em,
+        ag.nome AS agencia_nome
       FROM cliente_modelo_restricoes r
       JOIN clientes c   ON c.id = r.cliente_id
       JOIN users    u   ON u.id = c.user_id
       JOIN modelos  m   ON m.id = r.modelo_id
+      LEFT JOIN agencias ag ON ag.id = NULLIF(to_jsonb(r)->>'criado_por_agencia_id', '')::int
       LEFT JOIN clientes_dados cd ON cd.cliente_id = c.id
       ${where}
       ORDER BY r.criado_em DESC

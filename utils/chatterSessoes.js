@@ -31,6 +31,8 @@ const MIGRACAO = `
     user_agent    TEXT
   );
 
+  ALTER TABLE chatters ADD COLUMN IF NOT EXISTS agencia_id INTEGER REFERENCES agencias(id) ON DELETE SET NULL;
+
   CREATE INDEX IF NOT EXISTS idx_chatter_sessoes_entrou  ON chatter_sessoes(entrou_em);
   CREATE INDEX IF NOT EXISTS idx_chatter_sessoes_chatter ON chatter_sessoes(chatter_id);
   CREATE INDEX IF NOT EXISTS idx_chatter_sessoes_abertas ON chatter_sessoes(ultimo_sinal) WHERE saiu_em IS NULL;
@@ -88,10 +90,15 @@ function criarChatterSessoes(db) {
   }
 
   // Há alguém cadastrado? Sem equipe cadastrada o chat não pede identificação.
-  async function obrigatorio() {
+  // Vale a equipe geral (sem agência) e a da agência da modelo.
+  async function obrigatorio(agenciaId = null) {
     await migrar();
     const { rows } = await db.query(
-      "SELECT EXISTS(SELECT 1 FROM chatters WHERE ativo) AS existe"
+      `SELECT EXISTS(
+         SELECT 1 FROM chatters
+          WHERE ativo AND (agencia_id IS NULL OR agencia_id = $1::int)
+       ) AS existe`,
+      [agenciaId]
     );
     return rows[0].existe === true;
   }

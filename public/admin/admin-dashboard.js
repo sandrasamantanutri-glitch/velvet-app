@@ -200,10 +200,10 @@ const pageTitles = {
   'pix-modelos': 'PIX por Modelo',
   contestacoes: 'Contestações',
   ocorrencias: 'Ocorrências',
-  chatters: 'Chat Agência',
+  chatters: 'Chat Agencias',
   emails: 'Emails',
   newsletter: 'Newsletter',
-  'restricoes-cliente': 'Restrições cliente'
+  'restricoes-cliente': 'Restrições de Clientes'
 };
 
 const pageLoaders = {};
@@ -6579,13 +6579,14 @@ async function rcCarregar(pagina = 1) {
           <small style="color:var(--text-secondary,#888)">ID: ${r.modelo_id}</small>
         </td>
         <td>${r.motivo || '—'}</td>
+        <td>${r.agencia_nome ? `Agência ${r.agencia_nome}` : 'Admin'}</td>
         <td>${new Date(r.criado_em).toLocaleString('pt-BR')}</td>
         <td>
           <button class="btn" style="background:#dc2626;color:#fff;font-size:12px;padding:4px 10px;"
             onclick="rcRemover(${r.id})">Remover</button>
         </td>
       </tr>
-    `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-secondary,#888)">Nenhuma restrição encontrada.</td></tr>';
+    `).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--text-secondary,#888)">Nenhuma restrição encontrada.</td></tr>';
 
     const pag = document.getElementById('rcPaginacao');
     pag.innerHTML = '';
@@ -6736,7 +6737,27 @@ function chatterDuracao(segundos) {
   return horas ? `${horas}h${String(minutos % 60).padStart(2, '0')}` : `${minutos} min`;
 }
 
+let _chAgencias = [];
+
+function chAgParam() {
+  const v = $('chAgenciaFiltro')?.value || '';
+  return v;
+}
+
+async function trocarAgenciaChatters() {
+  await carregarChatters();
+  await Promise.all([carregarChatterSessoes(1), carregarChatterVendas(1)]);
+}
+
 pageLoaders.chatters = async function () {
+  if (!_chAgencias.length) {
+    try {
+      _chAgencias = await fetchJSON('/admin/dashboard/agencias');
+      const opts = _chAgencias.map(a => `<option value="${a.id}">${escapeHtml(a.nome)}</option>`).join('');
+      $('chAgenciaFiltro').innerHTML = '<option value="">Todas as agências</option><option value="sem">Sem agência (equipe geral)</option>' + opts;
+      $('chModalAgencia').innerHTML = '<option value="">Sem agência (equipe geral)</option>' + opts;
+    } catch (_) {}
+  }
   // Vendas começa no mês atual (horário de São Paulo)
   if (!$('chVendasDe').value && !$('chVendasAte').value) {
     const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -6757,7 +6778,8 @@ async function carregarChatterVendas(pagina = 1) {
     de: $('chVendasDe').value,
     ate: $('chVendasAte').value,
     chatter_id: $('chVendasPessoa').value,
-    modelo_id: $('chVendasModelo').value
+    modelo_id: $('chVendasModelo').value,
+    agencia_id: chAgParam()
   });
 
   try {
@@ -6816,7 +6838,7 @@ async function carregarChatterVendas(pagina = 1) {
 
 async function carregarChatters() {
   try {
-    const { chatters } = await fetchJSON('/api/admin/chatters');
+    const { chatters } = await fetchJSON('/api/admin/chatters?agencia_id=' + encodeURIComponent(chAgParam()));
     _chatters = chatters;
 
     document.querySelector('#tableChatters tbody').innerHTML = chatters.length
@@ -6824,6 +6846,7 @@ async function carregarChatters() {
           <tr>
             <td><strong>${escapeHtml(c.codigo)}</strong></td>
             <td>${escapeHtml(c.nome)}</td>
+            <td>${escapeHtml(c.agencia_nome || 'Equipe geral')}</td>
             <td>${c.ativo ? badgeStatus('ativo') : '<span class="badge badge-muted">inativo</span>'}</td>
             <td>${chatterDataHora(c.ultima_entrada)}</td>
             <td>
@@ -6831,7 +6854,7 @@ async function carregarChatters() {
               <button class="btn btn-sm ${c.ativo ? 'btn-danger' : ''}" onclick="alternarChatter(${c.id})">${c.ativo ? 'Desativar' : 'Reativar'}</button>
             </td>
           </tr>`).join('')
-      : emptyRow(5);
+      : emptyRow(6);
 
     for (const filtro of [$('chSessoesPessoa'), $('chVendasPessoa')]) {
       const escolhido = filtro.value;
@@ -6844,37 +6867,85 @@ async function carregarChatters() {
   }
 }
 
-async function carregarChatterSessoes(pagina = 1) {
+function chatterDiaBR(dia) {
+  const [a, m, d] = dia.split('-');
+  return `${d}/${m}/${a}`;
+}
+
+function chatterHora(valor) {
+  return valor ? new Date(valor).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }) : '—';
+}
+
+function chatterToggleDia(id) {
+  document.querySelectorAll(`tr[data-det="${id}"]`).forEach(tr => { tr.style.display = tr.style.display === 'none' ? '' : 'none'; });
+  const seta = document.getElementById(`chSeta-${id}`);
+  if (seta) seta.textContent = seta.textContent === '▶' ? '▼' : '▶';
+}
+
+async function carregarChatterSessoes() {
+  // padrão: mês atual (horário de São Paulo)
+  if (!$('chSessoesDe').value && !$('chSessoesAte').value) {
+    const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+    $('chSessoesDe').value = hoje.slice(0, 8) + '01';
+    const [a, m] = hoje.split('-').map(Number);
+    $('chSessoesAte').value = hoje.slice(0, 8) + String(new Date(a, m, 0).getDate()).padStart(2, '0');
+  }
   const params = new URLSearchParams({
-    pagina,
     de: $('chSessoesDe').value,
     ate: $('chSessoesAte').value,
     chatter_id: $('chSessoesPessoa').value,
-    modelo_id: $('chSessoesModelo').value
+    modelo_id: $('chSessoesModelo').value,
+    agencia_id: chAgParam()
   });
 
   try {
-    const dados = await fetchJSON('/api/admin/chatters/sessoes?' + params);
+    const dados = await fetchJSON('/api/admin/chatters/sessoes-resumo?' + params);
 
-    document.querySelector('#tableChatterSessoes tbody').innerHTML = dados.sessoes.length
-      ? dados.sessoes.map(s => `
+    document.querySelector('#tableChatterSessoes tbody').innerHTML = dados.dias.length
+      ? dados.dias.map((d, idx) => {
+          const id = `${d.dia}-${d.chatter_id}`;
+          const detalhes = d.sessoes.map(s => `
+            <tr data-det="${id}" style="display:none;background:rgba(124,58,237,.05);">
+              <td></td>
+              <td colspan="2" style="padding-left:24px;">↳ ${escapeHtml(s.modelo_nome)}</td>
+              <td>${chatterHora(s.entrou_em)} → ${s.saiu_em ? chatterHora(s.saiu_em) : '<span class="badge badge-success">no chat agora</span>'}</td>
+              <td colspan="2">${escapeHtml(CHATTER_MOTIVOS[s.motivo_saida] || '—')}</td>
+              <td>${chatterDuracao(s.segundos)}</td>
+            </tr>`).join('');
+          return `
+            <tr style="cursor:pointer;" onclick="chatterToggleDia('${id}')">
+              <td><span id="chSeta-${id}">▶</span></td>
+              <td>${chatterDiaBR(d.dia)}</td>
+              <td>${escapeHtml(d.chatter_nome)} <small>(${escapeHtml(d.chatter_codigo)})</small></td>
+              <td>${d.modelos} modelo(s)</td>
+              <td>${chatterHora(d.primeira_entrada)}</td>
+              <td>${d.ultima_saida ? chatterHora(d.ultima_saida) : '<span class="badge badge-success">no chat agora</span>'}</td>
+              <td><strong>${chatterDuracao(d.segundos)}</strong></td>
+            </tr>${detalhes}`;
+        }).join('')
+      : emptyRow(7);
+
+    $('chResumoTitulo').textContent =
+      `Resumo do dia ${chatterDiaBR(dados.de)} ao dia ${chatterDiaBR(dados.ate)} (${dados.dias_periodo} dias)`;
+    document.querySelector('#tableChatterResumo tbody').innerHTML = dados.resumo.length
+      ? dados.resumo.map(r => `
           <tr>
-            <td>${escapeHtml(s.chatter_nome)} <small>(${escapeHtml(s.chatter_codigo)})</small></td>
-            <td>${escapeHtml(s.modelo_nome || 'Modelo ' + s.modelo_id)}</td>
-            <td>${chatterDataHora(s.entrou_em)}</td>
-            <td>${s.saiu_em ? chatterDataHora(s.saiu_em) : '<span class="badge badge-success">no chat agora</span>'}</td>
-            <td>${chatterDuracao(s.duracao_segundos)}</td>
-            <td>${escapeHtml(CHATTER_MOTIVOS[s.motivo_saida] || '—')}</td>
+            <td>${escapeHtml(r.chatter_nome)} <small>(${escapeHtml(r.chatter_codigo)})</small></td>
+            <td>${r.dias_trabalhados}</td>
+            <td>${r.dias_nao_trabalhados}</td>
+            <td>${chatterDuracao(r.segundos_total)}</td>
+            <td><strong>${r.dias_trabalhados ? chatterDuracao(r.media_segundos) : '—'}</strong></td>
           </tr>`).join('')
-      : emptyRow(6);
+      : emptyRow(5);
 
     const filtro = $('chSessoesModelo');
-    const escolhido = filtro.value;
-    filtro.innerHTML = '<option value="">Todas as modelos</option>' +
-      dados.modelos.map(m => `<option value="${m.id}">${escapeHtml(m.nome || 'Modelo ' + m.id)}</option>`).join('');
-    filtro.value = escolhido;
-
-    buildPagination('chSessoesPaginacao', dados.pagina, dados.total_paginas, 'carregarChatterSessoes');
+    {
+      try {
+        const lista = await fetchJSON('/api/admin/chatters/sessoes?pagina=1&agencia_id=' + encodeURIComponent(chAgParam()));
+        filtro.innerHTML = '<option value="">Todas as modelos</option>' +
+          lista.modelos.map(m => `<option value="${m.id}">${escapeHtml(m.nome || 'Modelo ' + m.id)}</option>`).join('');
+      } catch (_) {}
+    }
   } catch (err) {
     toast('Erro ao carregar o registro: ' + err.message, 'error');
   }
@@ -6888,6 +6959,7 @@ function abrirModalChatter(id) {
   form.elements.nome.value = pessoa?.nome || '';
   form.elements.codigo.value = pessoa?.codigo || '';
   form.elements.codigo.disabled = Boolean(pessoa);
+  form.elements.agencia_id.value = pessoa ? (pessoa.agencia_id || '') : (['', 'sem'].includes(chAgParam()) ? '' : chAgParam());
   form.elements.pin.required = !pessoa;
   $('modalChatterTitulo').textContent = pessoa ? 'Editar cadastro' : 'Cadastrar pessoa';
   $('modalChatterPinRotulo').textContent = pessoa
@@ -6900,7 +6972,7 @@ async function salvarChatter(event) {
   event.preventDefault();
   const campos = event.target.elements;
   const id = campos.id.value;
-  const corpo = { nome: campos.nome.value, pin: campos.pin.value };
+  const corpo = { nome: campos.nome.value, pin: campos.pin.value, agencia_id: campos.agencia_id.value };
 
   try {
     if (id) {

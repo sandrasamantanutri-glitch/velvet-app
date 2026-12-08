@@ -6,6 +6,7 @@
   <title>Velvet Agências</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="agency-dashboard.css">
+  <link rel="stylesheet" href="/css/premium-social.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -92,6 +93,22 @@
     <a class="nav-item" data-page="bio-perfil">
       <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
       <span>Bio e Perfil</span>
+    </a>
+    <a class="nav-item" data-page="chat-agencias">
+      <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+      <span>Chat Agencias</span>
+    </a>
+    <a class="nav-item" data-page="ocorrencias">
+      <svg viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+      <span>Ocorrências</span>
+    </a>
+    <a class="nav-item" data-page="ppv">
+      <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+      <span>PPV</span>
+    </a>
+    <a class="nav-item" data-page="restricoes-cliente">
+      <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-1 14l-3-3 1.41-1.41L11 12.17l4.59-4.58L17 9l-6 6z"/></svg>
+      <span>Restrições de Clientes</span>
     </a>
     <a class="nav-item" data-page="formularios-chat">
       <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/></svg>
@@ -421,6 +438,200 @@
   </div>
 </section>
 
+<!-- CHAT AGENCIAS -->
+<section class="page" id="page-chat-agencias">
+  <div class="card">
+    <h3>Chat Agencias</h3>
+    <div style="font-size:13px;line-height:1.6;">
+      <p style="margin-bottom:8px;"><strong>Link do chat:</strong>
+        <a href="https://www.velvet.lat/chat-agency.html" target="_blank" rel="noopener">https://www.velvet.lat/chat-agency.html</a>
+      </p>
+      <ol style="margin:0 0 8px 18px;padding:0;">
+        <li>Cadastre a pessoa da sua equipe abaixo, com um <strong>código</strong> e um <strong>PIN</strong> individuais.</li>
+        <li>Faça o login da modelo na plataforma e abra o link acima em uma <strong>segunda aba</strong> do mesmo navegador.</li>
+        <li>Na segunda aba, informe o <strong>código e PIN do chatter</strong> para iniciar o atendimento. Entradas, saídas e vendas ficam registradas aqui.</li>
+      </ol>
+      <p style="color:var(--text-muted);">Cada pessoa só entra nas modelos da sua agência. Para encerrar um acesso, desative a pessoa ou troque o PIN: a sessão dela é derrubada na hora.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <h3 style="margin:0;">Equipe</h3>
+      <button class="btn btn-primary" onclick="chaAbrirForm()">+ Cadastrar pessoa</button>
+    </div>
+    <div id="chaForm" style="display:none;border:1px solid #e5d9ff;border-radius:10px;padding:14px;margin-bottom:14px;">
+      <input type="hidden" id="chaId">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;">
+        <label style="font-size:12px;">Nome<input type="text" id="chaNome" class="input" maxlength="80"></label>
+        <label style="font-size:12px;">Código<input type="text" id="chaCodigo" class="input" maxlength="20" placeholder="Ex.: TH01" autocomplete="off"></label>
+        <label style="font-size:12px;"><span id="chaPinRotulo">PIN (4 a 8 números)</span><input type="text" id="chaPin" class="input" inputmode="numeric" maxlength="8" autocomplete="off"></label>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;">
+        <button class="btn btn-primary" onclick="chaSalvar()">Salvar</button>
+        <button class="btn btn-ghost" onclick="$('chaForm').style.display='none'">Cancelar</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="table" id="chaEquipe">
+        <thead><tr><th>Código</th><th>Nome</th><th>Status</th><th>Última entrada</th><th>Ações</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Entradas e saídas</h3>
+    <div class="page-actions" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+      <label style="font-size:13px;">De <input type="date" id="chaDe" class="input" style="width:160px;"></label>
+      <label style="font-size:13px;">Até <input type="date" id="chaAte" class="input" style="width:160px;"></label>
+      <select id="chaPessoa" class="input-select" style="width:200px;"><option value="">Toda a equipe</option></select>
+      <button class="btn btn-primary" onclick="chaCarregarRegistro()">Filtrar</button>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">Uma linha por dia e por pessoa; clique para ver cada modelo. Horário de São Paulo.</p>
+    <div style="overflow-x:auto;">
+      <table class="table" id="chaRegistro">
+        <thead><tr><th style="width:30px;"></th><th>Dia</th><th>Quem</th><th>Modelos</th><th>Primeira entrada</th><th>Última saída</th><th>Horas online</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <h4 id="chaResumoTitulo" style="margin:18px 0 8px;">Resumo do período</h4>
+    <div style="overflow-x:auto;">
+      <table class="table" id="chaResumo">
+        <thead><tr><th>Quem</th><th>Dias trabalhados</th><th>Dias não trabalhados</th><th>Total de horas</th><th>Média por dia trabalhado</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Vendas do chat</h3>
+    <div class="page-actions" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+      <label style="font-size:13px;">De <input type="date" id="chaVDe" class="input" style="width:160px;"></label>
+      <label style="font-size:13px;">Até <input type="date" id="chaVAte" class="input" style="width:160px;"></label>
+      <select id="chaVPessoa" class="input-select" style="width:200px;"><option value="">Toda a equipe</option></select>
+      <button class="btn btn-primary" onclick="chaCarregarVendas()">Filtrar</button>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">Mídias pagas enviadas pelo chat e já compradas. Crédito de quem enviou; data da compra; valor sem a taxa do cliente.</p>
+    <div style="margin-bottom:10px;font-size:14px;"><strong id="chaVQtd">--</strong> mídias vendidas · <strong id="chaVValor">--</strong></div>
+    <div style="overflow-x:auto;margin-bottom:14px;">
+      <table class="table" id="chaVPessoaTab">
+        <thead><tr><th>#</th><th>Quem</th><th>Vendas</th><th>Total</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="table" id="chaVendas">
+        <thead><tr><th>Comprada em</th><th>Enviada por</th><th>Modelo</th><th>Cliente</th><th>Pagamento</th><th>Valor</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- OCORRÊNCIAS -->
+<section class="page" id="page-ocorrencias">
+  <div class="card">
+    <h3>Ocorrências</h3>
+    <p style="margin:0 0 14px;font-size:13px;color:var(--text-muted);">
+      Consulta das ocorrências abertas por clientes sobre as suas modelos. A gestão (responder e encerrar) é feita pela Velvet.
+    </p>
+    <div class="page-actions" style="flex-wrap:wrap;gap:8px;">
+      <input type="text" id="ocFiltroSearch" class="input" placeholder="Modelo ou texto" style="width:240px;" oninput="debounceOcorrencias()">
+      <select id="ocFiltroStatus" class="input-select" onchange="carregarOcorrencias(1)">
+        <option value="todas">Todas</option>
+        <option value="aberta">Abertas</option>
+        <option value="pendente">Em análise</option>
+        <option value="fechada">Encerradas</option>
+      </select>
+    </div>
+  </div>
+  <div id="ocLista"></div>
+  <div id="ocPaginacao" style="display:flex;gap:6px;justify-content:center;margin-top:16px;flex-wrap:wrap;"></div>
+</section>
+
+<!-- PPV -->
+<section class="page" id="page-ppv">
+  <div class="card">
+    <h3>Envio de PPV</h3>
+    <p style="margin:0 0 16px;font-size:13px;color:var(--text-muted);">
+      Escolha a modelo, escreva a mensagem, selecione as mídias e envie. O PPV é enviado no chat da modelo para todos os assinantes VIP dela.
+    </p>
+    <div style="display:grid;gap:14px;max-width:640px;">
+      <div>
+        <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px;">Modelo</label>
+        <select id="ppvModelo" class="input-select" onchange="ppvTrocarModelo()"></select>
+        <div id="ppvVips" style="margin-top:6px;font-size:12px;color:#7c3aed;"></div>
+      </div>
+      <div>
+        <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px;">Mensagem</label>
+        <textarea id="ppvTexto" class="input" rows="4" maxlength="1000" style="width:100%;"></textarea>
+      </div>
+      <div>
+        <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px;">Conteúdos da modelo</label>
+        <div id="ppvGrid" class="ppv-grid"></div>
+        <div id="ppvContador" style="margin-top:6px;font-size:12px;color:var(--text-muted);">Selecionadas: 0</div>
+      </div>
+      <div>
+        <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px;">Preço (€)</label>
+        <input type="number" id="ppvPreco" class="input" min="1" step="0.01">
+      </div>
+      <div id="ppvProgresso" style="display:none;">
+        <div style="height:8px;background:#eee;border-radius:6px;overflow:hidden;"><div id="ppvBarra" style="height:100%;width:0;background:#7c3aed;transition:width .3s;"></div></div>
+        <div id="ppvStatus" style="margin-top:6px;font-size:12px;color:var(--text-muted);"></div>
+      </div>
+      <div><button class="btn btn-primary" id="ppvBtnEnviar" onclick="ppvEnviar()">Enviar para todos os VIPs</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- RESTRIÇÕES DE CLIENTES -->
+<section class="page" id="page-restricoes-cliente">
+  <div class="card">
+    <h3>Restrições de Clientes</h3>
+    <p style="margin:0 0 16px;font-size:13px;color:var(--text-muted);">
+      Esta sessão serve para o <strong>perfil da modelo deixar de ficar visível</strong> para um cliente específico.
+      Use quando uma modelo pedir para bloquear alguém que se portou mal. Você só vê e gerencia as restrições das suas modelos.
+    </p>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
+      <div style="position:relative;">
+        <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px;">Cliente (email, username ou ID)</label>
+        <input type="text" id="rcBuscaCliente" class="input" placeholder="Digite ao menos 3 caracteres..." autocomplete="off">
+        <div id="rcSugCliente" style="display:none;"></div>
+        <input type="hidden" id="rcClienteId">
+        <div id="rcClienteTag" style="display:none;margin-top:6px;font-size:12px;color:#7c3aed;"></div>
+      </div>
+      <div style="position:relative;">
+        <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px;">Modelo</label>
+        <input type="text" id="rcBuscaModelo" class="input" placeholder="Pesquisar modelo..." autocomplete="off">
+        <div id="rcSugModelo" style="display:none;"></div>
+        <input type="hidden" id="rcModeloId">
+        <div id="rcModeloTag" style="display:none;margin-top:6px;font-size:12px;color:#7c3aed;"></div>
+      </div>
+    </div>
+    <div style="margin-bottom:14px;">
+      <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px;">Motivo (opcional)</label>
+      <input type="text" id="rcMotivo" class="input" placeholder="Ex.: pedido da modelo" maxlength="300">
+    </div>
+    <button class="btn btn-primary" onclick="rcCriarRestricao()">Adicionar Restrição</button>
+  </div>
+
+  <div class="card">
+    <div class="page-actions" style="margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+      <input type="text" id="rcFiltro" class="input" placeholder="Filtrar por email ou nome da modelo..." style="max-width:300px;">
+      <button class="btn btn-primary" onclick="rcCarregar(1)">Filtrar</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="table" id="rcTabela">
+        <thead><tr><th>ID</th><th>Cliente</th><th>Modelo</th><th>Motivo</th><th>Criado em</th><th>Ação</th></tr></thead>
+        <tbody id="rcBody"></tbody>
+      </table>
+    </div>
+    <div id="rcPaginacao" style="display:flex;gap:6px;justify-content:center;margin-top:16px;flex-wrap:wrap;"></div>
+  </div>
+</section>
+
 <!-- OFERTAS -->
 <section class="page" id="page-ofertas">
   <div class="page-actions">
@@ -429,11 +640,15 @@
   </div>
   <div class="card" id="formNovaOfertaCard" style="display:none;">
     <h3>Nova Oferta</h3>
+    <div id="ofertaValorAtual" style="margin:8px 0 16px;padding:12px 16px;border-radius:12px;background:#f5f3ff;color:#4c1d95;font-size:14px">
+      Valor da assinatura atual: <strong id="ofertaValorBase">--</strong>
+      <span id="ofertaPreview" style="display:block;margin-top:4px;font-size:13px;opacity:.85"></span>
+    </div>
     <form id="formNovaOferta" onsubmit="salvarNovaOferta(event)">
       <div class="form-group"><label>Nome *</label><input type="text" name="nome" class="input" required></div>
       <div class="form-group"><label>Limite de assinaturas *</label><input type="number" name="limite" class="input" min="1" required></div>
       <div class="form-group"><label>Validade (dias, máx 30) *</label><input type="number" name="dias" class="input" min="1" max="30" required></div>
-      <div class="form-group"><label>Desconto % *</label><input type="number" name="desconto" class="input" min="0" max="99" required></div>
+      <div class="form-group"><label>Desconto % *</label><input type="number" name="desconto" class="input" min="0" max="99" required oninput="atualizarPreviewOferta()"></div>
       <div class="modal-actions">
         <button type="button" class="btn btn-primary" onclick="$('formNovaOfertaCard').style.display='none'">Cancelar</button>
         <button type="submit" class="btn btn-primary">Criar Oferta</button>
@@ -462,6 +677,10 @@
       <div class="form-group"><label>Valor trimestral (calculado)</label><input type="text" id="assinaturaValorTrimestral" class="input" disabled></div>
       <button type="submit" class="btn btn-primary">Salvar</button>
     </form>
+    <div style="margin-top:20px;padding:12px 16px;border-radius:12px;background:#f5f3ff;color:#4c1d95;font-size:14px">
+      Valor da assinatura atual: <strong id="assinaturaSalvaMensal">--</strong>
+      <span id="assinaturaSalvaTrimestral" style="display:block;margin-top:4px;font-size:13px;opacity:.85"></span>
+    </div>
   </div>
 </section>
 
@@ -473,13 +692,28 @@
   <div class="card">
     <h3>Novo Post no Feed</h3>
     <form id="formNovoFeed" onsubmit="salvarNovoFeed(event)">
-      <div class="form-group"><label>Arquivos (imagem/vídeo) *</label><input type="file" name="file" multiple accept="image/*,video/*" required></div>
-      <button type="submit" class="btn btn-primary">Publicar</button>
+      <label class="upload-drop" id="feedDrop" for="feedFileInput">
+        <span class="upload-drop-icon">📷</span>
+        <strong>Escolher fotos ou vídeos</strong>
+        <small>clique aqui ou arraste os ficheiros</small>
+      </label>
+      <input type="file" id="feedFileInput" name="file" multiple accept="image/*,video/*" style="display:none">
+      <div id="feedSelPreview" class="upload-sel"></div>
+      <button type="submit" class="btn btn-primary" id="btnPublicarFeed" disabled>Publicar</button>
     </form>
   </div>
   <div class="card">
-    <h3>Posts no Feed</h3>
-    <div class="grid-media" id="gridFeed"></div>
+    <h3>Como aparece no perfil</h3>
+    <div class="feed-preview-wrap">
+      <div class="feed-count-bar">
+        <span class="feed-count-icon">🖼️🎥</span>
+        <div>
+          <strong id="feedTotalMidias">-- mídias</strong>
+          <small>Fotos e vídeos no feed</small>
+        </div>
+      </div>
+      <div class="feed-grid" id="gridFeed"></div>
+    </div>
   </div>
 </section>
 
@@ -491,15 +725,30 @@
   <div class="card">
     <h3>Novo Post Premium</h3>
     <form id="formNovoPremium" onsubmit="salvarNovoPremium(event)">
-      <div class="form-group"><label>Arquivos (imagem/vídeo) *</label><input type="file" name="files" multiple accept="image/*,video/*" required></div>
+      <label class="upload-drop" id="premiumDrop" for="premiumFileInput">
+        <span class="upload-drop-icon">🔒</span>
+        <strong>Escolher fotos ou vídeos</strong>
+        <small>clique aqui ou arraste os ficheiros</small>
+      </label>
+      <input type="file" id="premiumFileInput" name="files" multiple accept="image/*,video/*" style="display:none">
+      <div id="premiumSelPreview" class="upload-sel"></div>
       <div class="form-group"><label>Preço *</label><input type="number" step="0.01" name="preco" class="input" required></div>
       <div class="form-group"><label>Descrição</label><input type="text" name="descricao" class="input"></div>
-      <button type="submit" class="btn btn-primary">Publicar</button>
+      <button type="submit" class="btn btn-primary" id="btnPublicarPremium" disabled>Publicar</button>
     </form>
   </div>
   <div class="card">
-    <h3>Posts Premium</h3>
-    <div class="grid-media" id="gridPremium"></div>
+    <h3>Como aparece no perfil</h3>
+    <div class="feed-preview-wrap">
+      <div class="feed-count-bar">
+        <span class="feed-count-icon">🔒</span>
+        <div>
+          <strong id="premiumTotalPosts">-- postagens</strong>
+          <small>Conteúdos Premium</small>
+        </div>
+      </div>
+      <div class="agp-list" id="gridPremium"></div>
+    </div>
   </div>
 </section>
 
@@ -511,8 +760,14 @@
   <div class="card">
     <h3>Novo Conteúdo de Venda</h3>
     <form id="formNovoConteudo" onsubmit="salvarNovoConteudo(event)">
-      <div class="form-group"><label>Arquivos (imagem/vídeo) *</label><input type="file" name="file" multiple accept="image/*,video/*" required></div>
-      <button type="submit" class="btn btn-primary">Publicar</button>
+      <label class="upload-drop" id="conteudoDrop" for="conteudoFileInput">
+        <span class="upload-drop-icon">🛍️</span>
+        <strong>Escolher fotos ou vídeos</strong>
+        <small>clique aqui ou arraste os ficheiros</small>
+      </label>
+      <input type="file" id="conteudoFileInput" name="file" multiple accept="image/*,video/*" style="display:none">
+      <div id="conteudoSelPreview" class="upload-sel"></div>
+      <button type="submit" class="btn btn-primary" id="btnPublicarConteudo" disabled>Publicar</button>
     </form>
   </div>
   <div class="card">
@@ -562,10 +817,14 @@
   <div class="tab-content active" id="tab-avatar-tab">
     <div class="card">
       <h3>Avatar</h3>
-      <img id="previewAvatarAgency" style="width:160px;height:160px;border-radius:50%;object-fit:cover;display:block;margin-bottom:12px;">
-      <form id="formAvatarAgency" onsubmit="salvarAvatarAgency(event)">
-        <input type="file" name="avatar" accept="image/*" required>
-        <button type="submit" class="btn btn-primary" style="margin-top:10px;">Salvar Avatar</button>
+      <form id="formAvatarAgency" onsubmit="salvarAvatarAgency(event)" class="avatar-form">
+        <label class="avatar-pick" for="inputAvatarAgency" title="Alterar avatar">
+          <img id="previewAvatarAgency" src="/assets/avatar.png" alt="Avatar">
+          <span class="avatar-pick-cam">📷</span>
+        </label>
+        <input type="file" id="inputAvatarAgency" name="avatar" accept="image/*" style="display:none">
+        <p class="agency-capa-hint" id="avatarHint">Clique no avatar para escolher uma nova foto</p>
+        <button type="submit" class="btn btn-primary" id="btnSalvarAvatar" disabled>Salvar Avatar</button>
       </form>
     </div>
   </div>

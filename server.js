@@ -2695,11 +2695,14 @@ app.use('/api/admin/contestacoes', auth, authAdmin, contestacoesRouter);
 app.use('/api/admin/prospeccao', auth, authAdmin, adminProspeccaoRouter);
 app.use('/api/suporte', suporteRouter);
 app.use('/api/premium-social', require('./routes/premiumInteracoes')(db, auth));
+app.use('/api/agency-premium-social', require('./routes/premiumInteracoes')(db, auth, true));
 
 // Registro de quem atende no chat-agency.html (entrada/saída)
 const chatterSessoes = require('./utils/chatterSessoes')(db);
 app.use('/api/chatter', auth, requireRole('modelo'), require('./routes/chatterSessao')(db, chatterSessoes));
 app.use('/api/admin/chatters', auth, authAdmin, require('./routes/adminChatters')(db, chatterSessoes));
+// Mesma ferramenta para as agências: cada uma só enxerga a própria equipe
+app.use('/api/agencia/chatters', auth, require('./middleware/authAgencia'), require('./routes/adminChatters')(db, chatterSessoes));
 
 // ── CAMPANHAS VIP ─────────────────────────────────────────────
 // POST /api/admin/campanhas/vip

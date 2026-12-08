@@ -195,8 +195,12 @@ async function carregarAgencia() {
 
 // Agência que representa as modelos: vê um único ganho (a parte das modelos).
 // As demais agências continuam com as telas de sempre.
+// Preenchido quando a agência representa as modelos (ex.: AGE): fechamento mostra só o faturamento geral
+let _fechRep = null;
+
 function aplicarModoRepresentante(agencia) {
   const pct = Number((Number(agencia.percentual_modelo || 0) * 100).toFixed(2));
+  _fechRep = { pct, nome: agencia.nome };
   const cabecalho = (tabela, colunas) => {
     $(tabela).querySelector('thead').innerHTML = '<tr>' + colunas.map(c => `<th>${c}</th>`).join('') + '</tr>';
   };
@@ -228,8 +232,18 @@ function aplicarModoRepresentante(agencia) {
       </tbody>
     </table>`;
 
-  emConstrucao('page-fechamento');
-  emConstrucao('page-pagamentos-agencia');
+  // Fechamentos: faturamento geral único (sem divisão agência/modelos; os pagamentos são feitos por fora)
+  $('page-fechamento').querySelector('.kpi-row').innerHTML = `
+    <div class="kpi-card purple"><span>Faturamento Geral ${escapeHtml(agencia.nome)} (${pct}%)</span><strong id="kpi-fat-geral-modelo">--</strong></div>`;
+  cabecalho('tableFechamento', ['Ano', 'Mês', `Faturamento ${escapeHtml(agencia.nome)} (${pct}%)`, 'Data', 'Ações']);
+
+  // Pagamentos: igual às demais agências, mas sem a aba "Modelos" (a gestão das modelos é da própria agência)
+  const abaModelos = document.querySelector('#pagamentosTabs [data-tab="pag-modelos"]');
+  if (abaModelos) abaModelos.style.display = 'none';
+  const conteudoModelos = $('tab-pag-modelos');
+  if (conteudoModelos) conteudoModelos.remove();
+  const abaTitulo = document.querySelector('#pagamentosTabs [data-tab="pag-agencia"]');
+  if (abaTitulo) abaTitulo.closest('.tabs').style.display = 'none';
 }
 
 // Menu "Parceria <nome>": só aparece para a agência que é parceira de outra
@@ -264,6 +278,10 @@ const pageTitles = {
   'formularios-chat': 'Formulários Chat',
   'pagamentos-agencia': 'Pagamentos',
   ofertas: 'Ofertas',
+  'chat-agencias': 'Chat Agencias',
+  ocorrencias: 'Ocorrências',
+  ppv: 'PPV',
+  'restricoes-cliente': 'Restrições de Clientes',
   assinaturas: 'Assinaturas',
   feed: 'Feed',
   premium: 'Premium',
@@ -637,15 +655,27 @@ async function resetSenha() {
 let fechamentosAgencyCache = [];
 
 pageLoaders.fechamento = async function () {
-  if ((await perfilAgencia).representa_modelos) return;
+  await perfilAgencia;
   try {
     const data = await fetchJSON('/agency/dashboard/fechamentos-agency');
     fechamentosAgencyCache = data.rows || [];
 
     $('kpi-fat-geral-modelo').textContent = money(data.totais_gerais?.faturamento_modelo);
-    $('kpi-fat-geral-agencia').textContent = money(data.totais_gerais?.faturamento_agencia);
+    if (!_fechRep) $('kpi-fat-geral-agencia').textContent = money(data.totais_gerais?.faturamento_agencia);
 
     const tbody = $('tableFechamento').querySelector('tbody');
+    if (_fechRep) {
+      tbody.innerHTML = fechamentosAgencyCache.map(r => `
+        <tr>
+          <td>${r.ano}</td>
+          <td>${r.mes}</td>
+          <td>${money(r.total_modelo)}</td>
+          <td>${fmtDateTime(r.created_at)}</td>
+          <td><button class="btn btn-primary" onclick="abrirDetalheFechamentoAgency(${r.id})">Ver detalhe</button></td>
+        </tr>
+      `).join('') || emptyRow(5);
+      return;
+    }
     tbody.innerHTML = fechamentosAgencyCache.map(r => `
       <tr>
         <td>${r.ano}</td>
@@ -689,13 +719,17 @@ async function abrirDetalheFechamentoAgency(id) {
     const meses = ['', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
     $('fechDetalheTitulo').textContent = `Fechamento — ${meses[f.mes]}/${f.ano}`;
 
+    const rep = _fechRep;
+    const kpis = rep
+      ? `<div class="kpi-card purple"><span>Faturamento ${escapeHtml(rep.nome)} (${rep.pct}%)</span><strong>${money(f.total_modelo)}</strong></div>`
+      : `<div class="kpi-card purple"><span>Faturado Agência</span><strong>${money(f.total_agencia)}</strong></div>
+         <div class="kpi-card green"><span>Faturado Modelos</span><strong>${money(f.total_modelo)}</strong></div>`;
+    const sufixo = rep ? ` (${rep.pct}%)` : '';
+
     $('fechDetalheCorpo').innerHTML = `
-      <div class="kpi-row">
-        <div class="kpi-card purple"><span>Faturado Agência</span><strong>${money(f.total_agencia)}</strong></div>
-        <div class="kpi-card green"><span>Faturado Modelos</span><strong>${money(f.total_modelo)}</strong></div>
-      </div>
+      <div class="kpi-row">${kpis}</div>
       <table class="table">
-        <thead><tr><th>Modelo</th><th>Mídias</th><th>Assinaturas</th><th>Total</th></tr></thead>
+        <thead><tr><th>Modelo</th><th>Mídias${sufixo}</th><th>Assinaturas${sufixo}</th><th>Total</th></tr></thead>
         <tbody>
           ${(f.modelos || []).map(m => `
             <tr>
@@ -763,13 +797,15 @@ function imprimirFechamentoAgency() {
     <div class="sub">${meses[f.mes]} de ${f.ano} &nbsp;·&nbsp; Gerado em ${new Date().toLocaleDateString('pt-BR')}</div>
 
     <div class="resumo">
-      <div class="card"><div class="card-label">Faturado Agência</div><div class="card-value purple">${money(f.total_agencia)}</div></div>
-      <div class="card"><div class="card-label">Faturado Modelos</div><div class="card-value green">${money(f.total_modelo)}</div></div>
+      ${_fechRep
+        ? `<div class="card"><div class="card-label">Faturamento ${escapeHtml(_fechRep.nome)} (${_fechRep.pct}%)</div><div class="card-value purple">${money(f.total_modelo)}</div></div>`
+        : `<div class="card"><div class="card-label">Faturado Agência</div><div class="card-value purple">${money(f.total_agencia)}</div></div>
+      <div class="card"><div class="card-label">Faturado Modelos</div><div class="card-value green">${money(f.total_modelo)}</div></div>`}
     </div>
 
     <h2>Detalhamento por Modelo</h2>
     <table>
-      <thead><tr><th>Modelo</th><th>Mídias</th><th>Assinaturas</th><th>Total</th></tr></thead>
+      <thead><tr><th>Modelo</th><th>Mídias${_fechRep ? ` (${_fechRep.pct}%)` : ''}</th><th>Assinaturas${_fechRep ? ` (${_fechRep.pct}%)` : ''}</th><th>Total</th></tr></thead>
       <tbody>
         ${(f.modelos || []).map(m => `
           <tr>
@@ -1042,8 +1078,8 @@ async function carregarRanking() {
 // ========== 15. PAGAMENTOS ==========
 
 pageLoaders['pagamentos-agencia'] = async function () {
-  if ((await perfilAgencia).representa_modelos) return;
   await carregarPagamentosAgenciaRecebidos();
+  if ((await perfilAgencia).representa_modelos) return; // sem aba Modelos
   await carregarPagamentosModelosRecebidos();
 };
 
@@ -1406,6 +1442,436 @@ async function carregarParceria() {
   }
 }
 
+// ---------- CHAT AGENCIAS ----------
+
+const CHA = '/api/agencia/chatters';
+let _chaEquipe = [];
+const CHA_MOTIVOS = { desconexao: 'Fechou ou perdeu conexão', botao: 'Botão Sair', admin: 'Encerrado pela Velvet' };
+
+function chaDataHora(v) {
+  return v ? new Date(v).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+}
+function chaHora(v) {
+  return v ? new Date(v).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }) : '—';
+}
+function chaDur(seg) {
+  const min = Math.floor(Number(seg || 0) / 60), h = Math.floor(min / 60);
+  return h ? `${h}h${String(min % 60).padStart(2, '0')}` : `${min} min`;
+}
+function chaDiaBR(d) { const [a, m, x] = d.split('-'); return `${x}/${m}/${a}`; }
+function chaQuem(p) { return `${escapeHtml(p.chatter_nome)} <small>(${escapeHtml(p.chatter_codigo)})</small>`; }
+
+pageLoaders['chat-agencias'] = async function () {
+  const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+  const [a, m] = hoje.split('-').map(Number);
+  const ini = hoje.slice(0, 8) + '01';
+  const fim = hoje.slice(0, 8) + String(new Date(a, m, 0).getDate()).padStart(2, '0');
+  if (!$('chaDe').value) { $('chaDe').value = ini; $('chaAte').value = fim; }
+  if (!$('chaVDe').value) { $('chaVDe').value = ini; $('chaVAte').value = hoje; }
+  await chaCarregarEquipe();
+  await Promise.all([chaCarregarRegistro(), chaCarregarVendas()]);
+};
+
+async function chaCarregarEquipe() {
+  try {
+    const { chatters } = await fetchJSON(CHA);
+    _chaEquipe = chatters;
+    document.querySelector('#chaEquipe tbody').innerHTML = chatters.length
+      ? chatters.map(c => `
+        <tr>
+          <td><strong>${escapeHtml(c.codigo)}</strong></td>
+          <td>${escapeHtml(c.nome)}</td>
+          <td>${c.ativo ? 'Ativo' : 'Inativo'}</td>
+          <td>${chaDataHora(c.ultima_entrada)}</td>
+          <td>
+            <button class="btn btn-sm btn-primary" onclick="chaAbrirForm(${c.id})">Editar</button>
+            <button class="btn btn-sm" onclick="chaAlternar(${c.id})">${c.ativo ? 'Desativar' : 'Reativar'}</button>
+          </td>
+        </tr>`).join('')
+      : emptyRow(5);
+    for (const id of ['chaPessoa', 'chaVPessoa']) {
+      const sel = $(id), v = sel.value;
+      sel.innerHTML = '<option value="">Toda a equipe</option>' + chatters.map(c => `<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('');
+      sel.value = v;
+    }
+  } catch (e) { toast('Erro ao carregar a equipe: ' + e.message, 'error'); }
+}
+
+function chaAbrirForm(id) {
+  const p = _chaEquipe.find(c => c.id === id);
+  $('chaId').value = p?.id || '';
+  $('chaNome').value = p?.nome || '';
+  $('chaCodigo').value = p?.codigo || '';
+  $('chaCodigo').disabled = Boolean(p);
+  $('chaPin').value = '';
+  $('chaPinRotulo').textContent = p ? 'Novo PIN (vazio mantém o atual)' : 'PIN (4 a 8 números)';
+  $('chaForm').style.display = 'block';
+}
+
+async function chaSalvar() {
+  const id = $('chaId').value;
+  const corpo = { nome: $('chaNome').value.trim(), pin: $('chaPin').value.trim() };
+  try {
+    if (id) await putJSON(`${CHA}/${id}`, corpo);
+    else await postJSON(CHA, { ...corpo, codigo: $('chaCodigo').value.trim() });
+    toast('Cadastro salvo', 'success');
+    $('chaForm').style.display = 'none';
+    chaCarregarEquipe();
+  } catch (e) { toast('Erro: ' + e.message, 'error'); }
+}
+
+async function chaAlternar(id) {
+  const p = _chaEquipe.find(c => c.id === id);
+  if (!p) return;
+  if (p.ativo && !confirm(`Desativar ${p.nome}? Se estiver no chat, a sessão é encerrada.`)) return;
+  try { await putJSON(`${CHA}/${id}`, { ativo: !p.ativo }); chaCarregarEquipe(); }
+  catch (e) { toast('Erro: ' + e.message, 'error'); }
+}
+
+function chaToggle(id) {
+  document.querySelectorAll(`tr[data-det="${id}"]`).forEach(tr => { tr.style.display = tr.style.display === 'none' ? '' : 'none'; });
+  const s = document.getElementById(`chaSeta-${id}`);
+  if (s) s.textContent = s.textContent === '▶' ? '▼' : '▶';
+}
+
+async function chaCarregarRegistro() {
+  const params = new URLSearchParams({ de: $('chaDe').value, ate: $('chaAte').value, chatter_id: $('chaPessoa').value });
+  try {
+    const d = await fetchJSON(`${CHA}/sessoes-resumo?` + params);
+    document.querySelector('#chaRegistro tbody').innerHTML = d.dias.length
+      ? d.dias.map(x => {
+          const id = `${x.dia}-${x.chatter_id}`;
+          const det = x.sessoes.map(s => `
+            <tr data-det="${id}" style="display:none;background:rgba(124,58,237,.05);">
+              <td></td>
+              <td colspan="2" style="padding-left:24px;">↳ ${escapeHtml(s.modelo_nome)}</td>
+              <td>${chaHora(s.entrou_em)} → ${s.saiu_em ? chaHora(s.saiu_em) : 'no chat agora'}</td>
+              <td colspan="2">${escapeHtml(CHA_MOTIVOS[s.motivo_saida] || '—')}</td>
+              <td>${chaDur(s.segundos)}</td>
+            </tr>`).join('');
+          return `
+            <tr style="cursor:pointer;" onclick="chaToggle('${id}')">
+              <td><span id="chaSeta-${id}">▶</span></td>
+              <td>${chaDiaBR(x.dia)}</td>
+              <td>${chaQuem(x)}</td>
+              <td>${x.modelos} modelo(s)</td>
+              <td>${chaHora(x.primeira_entrada)}</td>
+              <td>${x.ultima_saida ? chaHora(x.ultima_saida) : 'no chat agora'}</td>
+              <td><strong>${chaDur(x.segundos)}</strong></td>
+            </tr>${det}`;
+        }).join('')
+      : emptyRow(7);
+    $('chaResumoTitulo').textContent = `Resumo do dia ${chaDiaBR(d.de)} ao dia ${chaDiaBR(d.ate)} (${d.dias_periodo} dias)`;
+    document.querySelector('#chaResumo tbody').innerHTML = d.resumo.length
+      ? d.resumo.map(r => `
+        <tr>
+          <td>${chaQuem(r)}</td>
+          <td>${r.dias_trabalhados}</td>
+          <td>${r.dias_nao_trabalhados}</td>
+          <td>${chaDur(r.segundos_total)}</td>
+          <td><strong>${r.dias_trabalhados ? chaDur(r.media_segundos) : '—'}</strong></td>
+        </tr>`).join('')
+      : emptyRow(5);
+  } catch (e) { toast('Erro ao carregar o registro: ' + e.message, 'error'); }
+}
+
+async function chaCarregarVendas() {
+  const params = new URLSearchParams({ de: $('chaVDe').value, ate: $('chaVAte').value, chatter_id: $('chaVPessoa').value });
+  try {
+    const d = await fetchJSON(`${CHA}/vendas?` + params);
+    $('chaVQtd').textContent = d.total.quantidade;
+    $('chaVValor').textContent = money(d.total.valor);
+    document.querySelector('#chaVPessoaTab tbody').innerHTML = d.por_pessoa.length
+      ? d.por_pessoa.map((p, i) => `<tr><td>${i + 1}</td><td>${chaQuem(p)}</td><td>${p.quantidade}</td><td><strong>${money(p.valor)}</strong></td></tr>`).join('')
+      : emptyRow(4);
+    document.querySelector('#chaVendas tbody').innerHTML = d.vendas.length
+      ? d.vendas.map(v => `
+        <tr>
+          <td>${chaDataHora(v.pago_em)}</td>
+          <td>${chaQuem(v)}</td>
+          <td>${escapeHtml(v.modelo_nome || 'Modelo ' + v.modelo_id)}</td>
+          <td>#${v.cliente_id}</td>
+          <td>${escapeHtml(v.metodo_pagamento || '—')}</td>
+          <td>${money(v.valor)}</td>
+        </tr>`).join('')
+      : emptyRow(6);
+  } catch (e) { toast('Erro ao carregar as vendas: ' + e.message, 'error'); }
+}
+
+// ---------- OCORRÊNCIAS (consulta) ----------
+
+const OC_TIPO_MAP = {
+  vip_nao_liberou: 'VIP não liberou', propaganda: 'Propaganda enganosa',
+  arrependimento: 'Arrependimento', modelo_errada: 'Influencer errada',
+  midia_nao_desbloqueou: 'Mídia não desbloqueou', midia_errada: 'Mídia errada',
+  cancelamento_vip: 'Cancelamento VIP'
+};
+const OC_STATUS_LABEL = { aberta: 'Aberta', pendente: 'Em análise', fechada: 'Encerrada' };
+
+pageLoaders.ocorrencias = () => carregarOcorrencias(1);
+
+let _ocDebounce;
+function debounceOcorrencias() {
+  clearTimeout(_ocDebounce);
+  _ocDebounce = setTimeout(() => carregarOcorrencias(1), 400);
+}
+
+async function carregarOcorrencias(page = 1) {
+  const lista = $('ocLista'), pag = $('ocPaginacao');
+  lista.innerHTML = '<p>Carregando...</p>';
+  pag.innerHTML = '';
+  try {
+    const params = new URLSearchParams({ page, status: $('ocFiltroStatus').value });
+    const q = $('ocFiltroSearch').value.trim();
+    if (q) params.set('search', q);
+    const data = await fetchJSON('/agency/dashboard/ocorrencias?' + params);
+
+    if (!data.rows.length) { lista.innerHTML = '<p>Nenhuma ocorrência encontrada.</p>'; return; }
+
+    lista.innerHTML = data.rows.map(oc => {
+      const bg = { aberta: '#fff0e8', pendente: '#e8f0ff', fechada: '#e6f9ee' }[oc.status] || '#f3f3f3';
+      const cor = { aberta: '#e67e22', pendente: '#2c5fe6', fechada: '#1a7a40' }[oc.status] || '#666';
+      const hist = (oc.historico || []).map(h => `
+        <div style="padding:6px 0;border-top:1px dashed #e5d9ff;">
+          <div style="font-size:11px;color:#9b87b8;">${fmtDateTime(h.criado_em)}</div>
+          <div style="font-size:13px;white-space:pre-wrap;">${escapeHtml(h.resposta || '')}</div>
+        </div>`).join('');
+      return `
+        <div class="card" style="margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+            <strong>${escapeHtml(OC_TIPO_MAP[oc.tipo] || oc.tipo)}</strong>
+            <span style="background:${bg};color:${cor};padding:2px 10px;border-radius:20px;font-size:12px;font-weight:700;">${OC_STATUS_LABEL[oc.status] || oc.status}</span>
+            <span style="color:#9b87b8;font-size:12px;">${fmtDateTime(oc.created_at)}</span>
+            <span style="margin-left:auto;font-size:13px;">#${oc.id}</span>
+          </div>
+          ${oc.modelo_nome ? `<div style="font-size:13px;margin-bottom:4px;">Modelo: <strong>${escapeHtml(oc.modelo_nome)}</strong></div>` : ''}
+          ${oc.descricao ? `<div style="font-size:13px;margin-bottom:8px;white-space:pre-wrap;">${escapeHtml(oc.descricao)}</div>` : ''}
+          ${hist ? `<div style="background:#f8f5ff;border:1px solid #e5d9ff;border-radius:8px;padding:8px 12px;"><div style="font-size:12px;font-weight:700;color:#6f3cff;">Resposta da Velvet</div>${hist}</div>` : ''}
+        </div>`;
+    }).join('');
+
+    const total = Math.ceil(data.total / data.per_page);
+    for (let i = 1; total > 1 && i <= total; i++) {
+      const b = document.createElement('button');
+      b.className = 'btn' + (i === page ? ' btn-primary' : ' btn-ghost');
+      b.textContent = i;
+      b.onclick = () => carregarOcorrencias(i);
+      pag.appendChild(b);
+    }
+  } catch (e) {
+    lista.innerHTML = `<p style="color:red;">Erro: ${escapeHtml(e.message)}</p>`;
+  }
+}
+
+// ---------- PPV ----------
+
+const ppvSel = new Set();
+
+pageLoaders.ppv = async function () {
+  const sel = $('ppvModelo');
+  try {
+    const rows = await fetchJSON('/api/agencia/ppv/modelos');
+    sel.innerHTML = rows.map(m => `<option value="${m.modelo_id}" data-vips="${m.vips}">${escapeHtml(m.nome)}</option>`).join('');
+    if (!rows.length) { $('ppvGrid').innerHTML = '<span style="opacity:.6">Nenhuma modelo</span>'; return; }
+    ppvTrocarModelo();
+  } catch (e) {
+    console.error(e);
+    toast('Erro ao carregar modelos', 'error');
+  }
+};
+
+async function ppvTrocarModelo() {
+  const sel = $('ppvModelo');
+  const id = sel.value;
+  ppvSel.clear();
+  ppvAtualizarContador();
+  const vips = sel.selectedOptions[0]?.dataset.vips ?? 0;
+  $('ppvVips').textContent = `${vips} assinante(s) VIP ativo(s) receberão este PPV`;
+  const grid = $('ppvGrid');
+  grid.innerHTML = '<span style="opacity:.6">Carregando...</span>';
+  try {
+    const rows = await fetchJSON(`/api/agencia/ppv/conteudos/${id}`);
+    if (!rows.length) { grid.innerHTML = '<span style="opacity:.6">Esta modelo não tem conteúdos de venda.</span>'; return; }
+    grid.innerHTML = rows.map(c => `
+      <div class="ppv-item" onclick="ppvToggle(${c.id}, this)">
+        <img src="${escapeHtml(c.thumbnail_url || c.url)}" loading="lazy" alt="">
+        ${c.tipo === 'video' ? '<span class="ppv-video">▶</span>' : ''}
+      </div>`).join('');
+  } catch (e) {
+    grid.innerHTML = '<span style="opacity:.6">Erro ao carregar conteúdos</span>';
+  }
+}
+
+function ppvToggle(id, el) {
+  if (ppvSel.has(id)) { ppvSel.delete(id); el.classList.remove('selected'); }
+  else { ppvSel.add(id); el.classList.add('selected'); }
+  ppvAtualizarContador();
+}
+
+function ppvAtualizarContador() {
+  $('ppvContador').textContent = `Selecionadas: ${ppvSel.size}`;
+}
+
+async function ppvEnviar() {
+  const modelo_id = Number($('ppvModelo').value);
+  const texto = $('ppvTexto').value.trim();
+  const preco = Number($('ppvPreco').value || 0);
+  if (!modelo_id) return toast('Selecione a modelo', 'error');
+  if (!texto) return toast('Escreva a mensagem', 'error');
+  if (ppvSel.size && preco <= 0) return toast('Informe o preço', 'error');
+  const nome = $('ppvModelo').selectedOptions[0].textContent;
+  if (!confirm(`Enviar este PPV no chat de ${nome} para todos os assinantes VIP?`)) return;
+
+  const btn = $('ppvBtnEnviar');
+  btn.disabled = true;
+  try {
+    const data = await postJSON('/api/agencia/ppv/enviar', { modelo_id, texto, preco, conteudos: [...ppvSel] });
+    $('ppvProgresso').style.display = 'block';
+    let fim = false;
+    while (!fim) {
+      await new Promise(r => setTimeout(r, 1200));
+      const j = await fetchJSON(`/api/agencia/ppv/status/${data.jobId}`);
+      $('ppvBarra').style.width = (j.percentual || 0) + '%';
+      $('ppvStatus').textContent = `Enviando ${j.processados}/${j.total} — enviados ${j.enviados}, falhas ${j.falhas}`;
+      if (j.status === 'concluido') {
+        fim = true;
+        toast(`PPV enviado para ${j.enviados} assinante(s)`, 'success');
+        $('ppvTexto').value = ''; $('ppvPreco').value = '';
+        ppvTrocarModelo();
+      } else if (j.status === 'erro') {
+        fim = true;
+        toast(j.error || 'Erro no envio', 'error');
+      }
+    }
+  } catch (e) {
+    toast('Erro: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    setTimeout(() => { $('ppvProgresso').style.display = 'none'; $('ppvBarra').style.width = '0'; }, 2500);
+  }
+}
+
+// ---------- RESTRIÇÕES DE CLIENTES ----------
+
+let rcPaginaAtual = 1;
+
+pageLoaders['restricoes-cliente'] = () => rcCarregar(1);
+
+async function rcCarregar(pagina = 1) {
+  rcPaginaAtual = pagina;
+  const q = $('rcFiltro')?.value.trim() || '';
+  try {
+    const data = await fetchJSON(`/agency/dashboard/restricoes-cliente?page=${pagina}&q=${encodeURIComponent(q)}`);
+    $('rcBody').innerHTML = (data.rows || []).map(r => `
+      <tr>
+        <td>${r.id}</td>
+        <td>
+          <div>${escapeHtml(r.cliente_email)}</div>
+          ${r.cliente_nome ? `<small style="color:var(--text-muted)">${escapeHtml(r.cliente_nome)}</small> ` : ''}
+          <small style="color:var(--text-muted)">ID: ${r.cliente_id}</small>
+        </td>
+        <td>
+          <div>${escapeHtml(r.modelo_nome)}</div>
+          <small style="color:var(--text-muted)">ID: ${r.modelo_id}</small>
+        </td>
+        <td>${escapeHtml(r.motivo || '—')}</td>
+        <td>${new Date(r.criado_em).toLocaleString('pt-BR')}</td>
+        <td>${r.pode_remover
+          ? `<button class="btn" style="background:#dc2626;color:#fff;font-size:12px;padding:4px 10px;" onclick="rcRemover(${r.id})">Remover</button>`
+          : '<small style="color:var(--text-muted)">Definida pela Velvet</small>'}</td>
+      </tr>
+    `).join('') || emptyRow(6);
+
+    const pag = $('rcPaginacao');
+    pag.innerHTML = '';
+    for (let i = 1; i <= (data.totalPages || 1); i++) {
+      const btn = document.createElement('button');
+      btn.className = 'btn' + (i === pagina ? ' btn-primary' : ' btn-ghost');
+      btn.textContent = i;
+      btn.onclick = () => rcCarregar(i);
+      pag.appendChild(btn);
+    }
+  } catch (e) {
+    console.error(e);
+    toast('Erro ao carregar restrições', 'error');
+  }
+}
+
+async function rcRemover(id) {
+  if (!confirm('Remover esta restrição? O cliente voltará a ver o perfil da modelo.')) return;
+  try {
+    await deleteJSON(`/agency/dashboard/restricoes-cliente/${id}`);
+    toast('Restrição removida', 'success');
+    rcCarregar(rcPaginaAtual);
+  } catch (err) {
+    toast('Erro: ' + err.message, 'error');
+  }
+}
+
+async function rcCriarRestricao() {
+  const clienteId = $('rcClienteId').value;
+  const modeloId = $('rcModeloId').value;
+  const motivo = $('rcMotivo').value.trim();
+  if (!clienteId || !modeloId) { toast('Selecione o cliente e a modelo', 'error'); return; }
+  if (!confirm('Bloquear este cliente? Ele deixará de ver o perfil desta modelo.')) return;
+
+  try {
+    await postJSON('/agency/dashboard/restricoes-cliente', {
+      cliente_id: Number(clienteId), modelo_id: Number(modeloId), motivo
+    });
+    toast('Restrição criada com sucesso', 'success');
+    ['rcBuscaCliente', 'rcBuscaModelo', 'rcMotivo', 'rcClienteId', 'rcModeloId'].forEach(i => { $(i).value = ''; });
+    ['rcClienteTag', 'rcModeloTag'].forEach(i => { $(i).style.display = 'none'; });
+    rcCarregar(1);
+  } catch (err) {
+    toast('Erro: ' + err.message, 'error');
+  }
+}
+
+function rcAutocomplete(inputId, sugId, tagId, hiddenId, apiPath, labelFn, buscarVazio = false) {
+  const input = $(inputId), sug = $(sugId), tag = $(tagId), hidden = $(hiddenId);
+  if (!input) return;
+
+  const buscar = async () => {
+    const q = input.value.trim();
+    if (!q && !buscarVazio) { sug.style.display = 'none'; return; }
+    try {
+      const rows = await fetchJSON(`/agency/dashboard/${apiPath}?q=${encodeURIComponent(q)}`);
+      if (!rows.length) { sug.style.display = 'none'; return; }
+      sug.innerHTML = rows.map(r => `
+        <div data-id="${r.cliente_id || r.modelo_id}" data-label="${escapeHtml(labelFn(r))}"
+          style="padding:10px 14px;cursor:pointer;border-bottom:1px solid #e5e7eb;font-size:13px;color:#111;background:#fff;"
+          onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='#fff'">
+          ${escapeHtml(labelFn(r))}
+        </div>`).join('');
+      sug.style.cssText = 'display:block;position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid #d1d5db;border-radius:8px;z-index:9999;max-height:220px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,0.15);';
+      sug.querySelectorAll('div').forEach(el => {
+        el.addEventListener('click', () => {
+          hidden.value = el.dataset.id;
+          input.value = el.dataset.label;
+          tag.textContent = '✓ ID: ' + el.dataset.id;
+          tag.style.display = 'block';
+          sug.style.display = 'none';
+        });
+      });
+    } catch {}
+  };
+
+  let timer;
+  input.addEventListener('input', () => { hidden.value = ''; tag.style.display = 'none'; clearTimeout(timer); timer = setTimeout(buscar, 300); });
+  if (buscarVazio) input.addEventListener('focus', buscar);
+  document.addEventListener('click', e => { if (!sug.contains(e.target) && e.target !== input) sug.style.display = 'none'; });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  rcAutocomplete('rcBuscaCliente', 'rcSugCliente', 'rcClienteTag', 'rcClienteId',
+    'restricoes-cliente/busca-cliente',
+    r => `${r.email}${r.nome_completo ? ' — ' + r.nome_completo : ''} (ID ${r.cliente_id})`);
+  rcAutocomplete('rcBuscaModelo', 'rcSugModelo', 'rcModeloTag', 'rcModeloId',
+    'restricoes-cliente/busca-modelo',
+    r => `${r.nome_exibicao} (ID ${r.modelo_id})`, true);
+});
+
 // ---------- OFERTAS ----------
 
 pageLoaders.ofertas = async function () {
@@ -1413,9 +1879,39 @@ pageLoaders.ofertas = async function () {
   carregarOfertasAgency();
 };
 
-function abrirFormNovaOferta() {
+let _ofertaValorBase = null;
+
+function atualizarPreviewOferta() {
+  const el = $('ofertaPreview');
+  if (!el) return;
+  if (_ofertaValorBase == null) { el.textContent = ''; return; }
+  const minimo = Math.max(6, Number((_ofertaValorBase * 0.5).toFixed(2)));
+  const maxDesc = Math.max(0, Math.floor((1 - minimo / _ofertaValorBase) * 100));
+  const d = Number($('formNovaOferta').desconto.value);
+  let txt = `Valor mínimo permitido: ${money(minimo)} (desconto máx. ~${maxDesc}%)`;
+  if (Number.isFinite(d) && $('formNovaOferta').desconto.value !== '') {
+    const promo = Number((_ofertaValorBase * (1 - d / 100)).toFixed(2));
+    txt = `Com ${d}% de desconto: ${money(promo)}` + (promo < minimo ? ' — abaixo do mínimo permitido' : '') + ` · ${txt}`;
+  }
+  el.textContent = txt;
+}
+
+async function abrirFormNovaOferta() {
   $('formNovaOferta').reset();
   $('formNovaOfertaCard').style.display = 'block';
+  $('ofertaValorBase').textContent = '...';
+  $('ofertaPreview').textContent = '';
+  _ofertaValorBase = null;
+  const modeloId = Number($('ofertasModeloSelect').value);
+  if (!modeloId) { $('ofertaValorBase').textContent = '--'; return; }
+  try {
+    const plano = await fetchJSON(`/agency/dashboard/assinaturas?modelo_id=${modeloId}`);
+    _ofertaValorBase = Number(plano.valor_mensal);
+    $('ofertaValorBase').textContent = money(_ofertaValorBase) + ' / mês';
+    atualizarPreviewOferta();
+  } catch (err) {
+    $('ofertaValorBase').textContent = '--';
+  }
 }
 
 async function carregarOfertasAgency() {
@@ -1435,8 +1931,10 @@ async function carregarOfertasAgency() {
         <td>${fmtDateTime(o.data_fim)}</td>
         <td>${o.ativa ? '<span class="badge badge-success">Ativa</span>' : '<span class="badge badge-muted">Encerrada</span>'}</td>
         <td>
-          ${o.ativa ? `<button class="btn btn-primary" onclick="encerrarOfertaAgency(${o.id})">Encerrar</button>` : ''}
-          <button class="btn btn-primary" onclick="excluirOfertaAgency(${o.id})">Excluir</button>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:nowrap;white-space:nowrap">
+            ${o.ativa ? `<button class="btn btn-primary" style="min-width:90px;padding:8px 14px" onclick="encerrarOfertaAgency(${o.id})">Encerrar</button>` : ''}
+            <button class="btn btn-ghost" style="min-width:90px;padding:8px 14px;color:#dc2626;border:1px solid #fecaca" onclick="excluirOfertaAgency(${o.id})">Excluir</button>
+          </div>
         </td>
       </tr>
     `).join('') || emptyRow(8);
@@ -1504,6 +2002,10 @@ async function carregarAssinaturaAgency() {
     $('assinaturaValorMensal').value = data.valor_mensal;
     $('assinaturaDesconto').value = data.desconto_trimestral || 0;
     $('assinaturaValorTrimestral').value = data.valor_trimestral ? money(data.valor_trimestral) : '—';
+    $('assinaturaSalvaMensal').textContent = money(data.valor_mensal) + ' / mês';
+    $('assinaturaSalvaTrimestral').textContent = data.valor_trimestral
+      ? `Trimestral: ${money(data.valor_trimestral)}` + (Number(data.desconto_trimestral) ? ` (${Number(data.desconto_trimestral)}% de desconto)` : '')
+      : '';
   } catch (err) {
     toast('Erro ao carregar assinatura: ' + err.message, 'error');
   }
@@ -1529,8 +2031,15 @@ async function salvarAssinaturaAgency(e) {
 
 // ---------- GALERIA / LIGHTBOX (Feed, Premium, Conteúdos) ----------
 
+// Miniatura de vídeo: para Cloudflare Stream usa a imagem oficial (igual ao perfil da modelo)
+function thumbDeVideo(url, thumb) {
+  const m = String(url || '').match(/videodelivery\.net\/([^\/?#]+)/);
+  if (m) return `https://videodelivery.net/${m[1]}/thumbnails/thumbnail.jpg`;
+  return thumb || url;
+}
+
 function htmlThumbMidia(url, thumb, isVideo) {
-  const thumbSrc = thumb || url;
+  const thumbSrc = isVideo ? thumbDeVideo(url, thumb) : (thumb || url);
   const playIcon = isVideo
     ? `<div class="play-icon-overlay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>`
     : '';
@@ -1565,35 +2074,87 @@ async function carregarFeedAgency() {
 
   try {
     const rows = await fetchJSON(`/agency/dashboard/feed?modelo_id=${modeloId}`);
-    $('gridFeed').innerHTML = (rows || []).map(c => `
-      <div class="grid-media-item">
-        ${htmlThumbMidia(c.url, c.thumbnail_url, c.tipo === 'video')}
-        <div class="grid-media-footer">
-          <span>${fmtDate(c.criado_em)}</span>
-          <button onclick="excluirFeedAgency(${c.id})">Excluir</button>
-        </div>
-      </div>
-    `).join('') || '<p style="color:var(--text-muted);font-size:13px;">Nenhum post no feed.</p>';
+    $('feedTotalMidias').textContent = (rows || []).length + ' mídias';
+    $('gridFeed').innerHTML = (rows || []).map(c => {
+      const isVideo = c.tipo === 'video';
+      const src = isVideo ? thumbDeVideo(c.url, c.thumbnail_url) : (c.thumbnail_url || c.url);
+      return `
+        <div class="feed-thumb" onclick="abrirLightboxMidia('${c.url}', '${isVideo ? 'video' : 'imagem'}')">
+          <img src="${src}" loading="lazy" onerror="this.style.visibility='hidden'">
+          ${isVideo ? '<span class="feed-video-icon">▶</span>' : ''}
+          <button class="feed-del" title="Excluir" onclick="event.stopPropagation();excluirFeedAgency(${c.id})">✕</button>
+        </div>`;
+    }).join('') || '<p style="grid-column:1/-1;text-align:center;color:var(--text-muted);font-size:13px;">Sem posts ainda</p>';
   } catch (err) {
     toast('Erro ao carregar feed: ' + err.message, 'error');
   }
 }
 
+// Seleção de ficheiros (botão bonito + arrastar e soltar + pré-visualização)
+function renderSelecao(input, box, btn) {
+  const files = Array.from(input.files || []);
+  btn.disabled = !files.length;
+  btn.textContent = files.length ? `Publicar ${files.length} ficheiro${files.length > 1 ? 's' : ''}` : 'Publicar';
+  const MAX = 8;
+  box.innerHTML = files.slice(0, MAX).map(f => {
+    const u = URL.createObjectURL(f);
+    return `<div class="sel-item">${f.type.startsWith('video') ? `<video src="${u}" muted></video>` : `<img src="${u}">`}</div>`;
+  }).join('') + (files.length > MAX ? `<div class="sel-more">+${files.length - MAX}</div>` : '');
+}
+
+function atualizarSelecaoFeed() {
+  renderSelecao($('feedFileInput'), $('feedSelPreview'), $('btnPublicarFeed'));
+}
+
+function atualizarSelecaoPremium() {
+  renderSelecao($('premiumFileInput'), $('premiumSelPreview'), $('btnPublicarPremium'));
+}
+
+function atualizarSelecaoConteudo() {
+  renderSelecao($('conteudoFileInput'), $('conteudoSelPreview'), $('btnPublicarConteudo'));
+}
+
+function ligarDropArea(inputId, dropId, aoMudar) {
+  const input = $(inputId), drop = $(dropId);
+  if (!input || !drop) return;
+  input.addEventListener('change', aoMudar);
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag'); }));
+  drop.addEventListener('drop', e => {
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      input.files = e.dataTransfer.files;
+      aoMudar();
+    }
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  ligarDropArea('feedFileInput', 'feedDrop', atualizarSelecaoFeed);
+  ligarDropArea('premiumFileInput', 'premiumDrop', atualizarSelecaoPremium);
+  ligarDropArea('conteudoFileInput', 'conteudoDrop', atualizarSelecaoConteudo);
+});
+
 async function salvarNovoFeed(e) {
   e.preventDefault();
   const modeloId = Number($('feedModeloSelect').value);
+  if (!$('feedFileInput').files.length) { toast('Escolha pelo menos um ficheiro', 'error'); return; }
   const form = new FormData(e.target);
   form.set('modelo_id', modeloId);
 
+  const btn = $('btnPublicarFeed');
+  btn.disabled = true;
+  btn.textContent = 'Enviando...';
   try {
     const res = await authFetch('/agency/dashboard/feed', { method: 'POST', body: form });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.erro || `HTTP ${res.status}`);
     toast('Publicado no feed!', 'success');
     e.target.reset();
+    atualizarSelecaoFeed();
     carregarFeedAgency();
   } catch (err) {
     toast('Erro: ' + err.message, 'error');
+    atualizarSelecaoFeed();
   }
 }
 
@@ -1615,41 +2176,230 @@ pageLoaders.premium = async function () {
   carregarPremiumAgency();
 };
 
+const _agpMidias = {};
+const _agpIdx = {};
+
+function tempoAtrasAg(d) {
+  const diff = Math.floor((Date.now() - new Date(d).getTime()) / 1000);
+  if (!isFinite(diff) || diff < 0) return '';
+  if (diff < 3600) return `${Math.max(1, Math.floor(diff / 60))} min atrás`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)} h atrás`;
+  return `${Math.floor(diff / 86400)} d atrás`;
+}
+
+function ehVideoMidia(m) {
+  return m.tipo === 'video' || /\.(mp4|webm|mov)(\?|$)|videodelivery\.net/i.test(m.url || '');
+}
+
+function moverSlidePremium(postId, delta) {
+  const lista = _agpMidias[postId] || [];
+  if (!lista.length) return;
+  const idx = Math.max(0, Math.min((_agpIdx[postId] || 0) + delta, lista.length - 1));
+  _agpIdx[postId] = idx;
+  const card = document.querySelector(`.agp-card[data-post="${postId}"]`);
+  card.querySelector('.agp-track').style.transform = `translateX(-${idx * 100}%)`;
+  card.querySelectorAll('.agp-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+}
+
+function abrirSlidePremium(postId) {
+  const m = (_agpMidias[postId] || [])[_agpIdx[postId] || 0];
+  if (m) abrirLightboxMidia(m.url, ehVideoMidia(m) ? 'video' : 'imagem');
+}
+
 async function carregarPremiumAgency() {
   const modeloId = Number($('premiumModeloSelect').value);
   if (!modeloId) return;
 
   try {
     const rows = await fetchJSON(`/agency/dashboard/premium?modelo_id=${modeloId}`);
-    $('gridPremium').innerHTML = (rows || []).map(p => `
-      <div class="grid-media-item">
-        ${htmlThumbMidia(p.url, p.thumb_url, p.tipo === 'video')}
-        <div class="grid-media-footer">
-          <span>${money(p.preco)}</span>
-          <button onclick="excluirPremiumAgency(${p.id})">Excluir</button>
-        </div>
-      </div>
-    `).join('') || '<p style="color:var(--text-muted);font-size:13px;">Nenhum post premium.</p>';
+    $('premiumTotalPosts').textContent = (rows || []).length + ' postagens';
+
+    $('gridPremium').innerHTML = (rows || []).map(p => {
+      const midias = (p.midias && p.midias.length) ? p.midias : [{ url: p.url, thumb_url: p.thumb_url, tipo: p.tipo }];
+      _agpMidias[p.id] = midias;
+      _agpIdx[p.id] = 0;
+      const nome = escapeHtml(p.modelo_nome || 'Modelo');
+      const avatar = p.modelo_avatar || '/assets/avatar.png';
+      const slides = midias.map(m => {
+        const video = ehVideoMidia(m);
+        const src = video ? thumbDeVideo(m.url, m.thumb_url) : (m.thumb_url || m.url);
+        return `<div class="agp-slide"><img src="${src}" loading="lazy" onerror="this.style.visibility='hidden'">${video ? '<span class="agp-play">▶</span>' : ''}</div>`;
+      }).join('');
+      const nav = midias.length > 1 ? `
+        <button class="agp-arrow prev" type="button" onclick="event.stopPropagation();moverSlidePremium(${p.id}, -1)">‹</button>
+        <button class="agp-arrow next" type="button" onclick="event.stopPropagation();moverSlidePremium(${p.id}, 1)">›</button>
+        <div class="agp-dots">${midias.map((_, i) => `<span class="agp-dot ${i === 0 ? 'active' : ''}"></span>`).join('')}</div>` : '';
+      return `
+        <article class="agp-card" data-post="${p.id}">
+          <div class="agp-header">
+            <img class="agp-avatar" src="${avatar}" onerror="this.src='/assets/avatar.png'">
+            <div class="agp-user">
+              <span class="agp-name">${nome}</span>
+              <span class="agp-tempo">${p.created_at ? tempoAtrasAg(p.created_at) : ''}</span>
+            </div>
+            <button class="feed-del agp-del" title="Excluir post" onclick="excluirPremiumAgency(${p.id})">✕</button>
+          </div>
+          <div class="agp-media" onclick="abrirSlidePremium(${p.id})">
+            <div class="agp-track">${slides}</div>
+            ${nav}
+          </div>
+          <div class="agp-info">
+            <p class="agp-desc"><strong>${nome}:</strong> ${escapeHtml(p.descricao || '')}</p>
+            <div class="agp-footer"><span class="agp-preco">${money(p.preco)}</span></div>
+            <div class="ps-caixa" id="agpsocial-${p.id}"></div>
+          </div>
+        </article>`;
+    }).join('') || '<p style="text-align:center;color:var(--text-muted);font-size:13px;">Nenhum post premium.</p>';
+
+    (rows || []).forEach(p => montarSocialPremium(p.id, modeloId, p.modelo_nome));
   } catch (err) {
     toast('Erro ao carregar premium: ' + err.message, 'error');
   }
 }
 
+// ---------- Reações e comentários dos VIPs (a agência age como a modelo) ----------
+const PS_EMOJI = { coracao: '❤️', fogo: '🔥', joia: '👍' };
+const PS_ERROS = {
+  contato_proibido: 'Não é permitido incluir links, e-mails, @usuários ou telefones.',
+  texto_invalido: 'Texto inválido (máx. 500 caracteres).',
+  muitas_tentativas: 'Muitas tentativas. Aguarde um minuto.',
+  sem_acesso: 'Sem acesso a este comentário.'
+};
+
+function psEl(tag, classe, texto) {
+  const e = document.createElement(tag);
+  if (classe) e.className = classe;
+  if (texto !== undefined) e.textContent = texto;
+  return e;
+}
+
+async function psApi(caminho, modeloId, method = 'GET', body) {
+  try {
+    const res = await fetch(`/api/agency-premium-social/${caminho}?modelo_id=${modeloId}`, {
+      method,
+      headers: {
+        Authorization: 'Bearer ' + localStorage.getItem('token_agency'),
+        ...(body ? { 'Content-Type': 'application/json' } : {})
+      },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, data };
+  } catch {
+    return { ok: false, data: {} };
+  }
+}
+
+function montarSocialPremium(postId, modeloId, modeloNome) {
+  const caixa = $('agpsocial-' + postId);
+  if (!caixa) return;
+
+  const botao = (classe, texto, acao) => {
+    const b = psEl('button', classe, texto);
+    b.type = 'button';
+    b.addEventListener('click', async () => { b.disabled = true; try { await acao(); } finally { b.disabled = false; } });
+    return b;
+  };
+
+  async function enviar(caminho, method, body) {
+    const r = await psApi(caminho, modeloId, method, body);
+    if (!r.ok) { toast(PS_ERROS[r.data.error] || 'Erro ao salvar', 'error'); return false; }
+    await carregar();
+    return true;
+  }
+
+  function formulario(valor, rotulo, aoEnviar, aoCancelar) {
+    const form = psEl('form', 'ps-form');
+    const campo = psEl('textarea');
+    campo.maxLength = 500; campo.rows = 1; campo.value = valor; campo.placeholder = 'Escreva aqui...';
+    const ok = psEl('button', 'ps-enviar', rotulo);
+    form.append(campo, ok);
+    if (aoCancelar) form.append(botao('ps-link', 'Cancelar', aoCancelar));
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!campo.value.trim() || ok.disabled) return;
+      ok.disabled = true;
+      await aoEnviar(campo.value);
+      ok.disabled = false;
+    });
+    return form;
+  }
+
+  function comentario(c) {
+    const item = psEl('div', c.parent_id ? 'ps-comentario ps-resposta' : 'ps-comentario');
+    const autor = c.autor === 'modelo' ? (modeloNome || 'Modelo') : c.nome;
+    const linha = psEl('p');
+    linha.append(psEl('strong', '', autor + ': '), document.createTextNode(c.texto));
+    if (c.editado_em) linha.append(psEl('small', '', ' (editado)'));
+
+    const acoes = psEl('div', 'ps-acoes');
+    const abrirForm = form => { item.querySelector('.ps-form')?.remove(); item.append(form); form.querySelector('textarea').focus(); };
+
+    if (c.autor === 'cliente') {
+      acoes.append(botao('ps-link', 'Responder', () =>
+        abrirForm(formulario('', 'Enviar', t => enviar(postId + '/comentarios', 'POST', { texto: t, parent_id: c.id }), carregar))));
+    }
+    if (c.autor === 'modelo') {
+      acoes.append(botao('ps-link', 'Editar', () =>
+        abrirForm(formulario(c.texto, 'Salvar', t => enviar('comentarios/' + c.id, 'PUT', { texto: t }), carregar))));
+    }
+    acoes.append(botao('ps-link', 'Excluir', async () => {
+      if (confirm('Excluir este comentário?')) await enviar('comentarios/' + c.id, 'DELETE');
+    }));
+
+    item.append(linha, acoes);
+    return item;
+  }
+
+  function desenhar(estado) {
+    caixa.textContent = '';
+    const reacoes = psEl('div', 'ps-reacoes');
+    Object.entries(PS_EMOJI).forEach(([tipo, emoji]) => {
+      const nomes = (estado.reacoes || []).filter(r => r.tipo === tipo).map(r => r.nome);
+      const b = botao('ps-reacao', emoji + ' ' + nomes.length, () => { if (nomes.length) alert(emoji + ' ' + nomes.join(', ')); });
+      b.title = nomes.join(', ');
+      reacoes.append(b);
+    });
+    caixa.append(reacoes);
+
+    const comentarios = estado.comentarios || [];
+    comentarios.filter(c => !c.parent_id).forEach(c => {
+      caixa.append(comentario(c));
+      comentarios.filter(r => Number(r.parent_id) === Number(c.id)).forEach(r => caixa.append(comentario(r)));
+    });
+    if (!comentarios.length) caixa.append(psEl('small', 'ps-nota', 'Ainda sem comentários dos VIPs.'));
+    caixa.append(psEl('small', 'ps-nota', 'Respostas e exclusões aparecem como feitas pela modelo.'));
+  }
+
+  async function carregar() {
+    const r = await psApi(String(postId), modeloId);
+    if (r.ok) desenhar(r.data); else caixa.textContent = '';
+  }
+
+  carregar();
+}
+
 async function salvarNovoPremium(e) {
   e.preventDefault();
   const modeloId = Number($('premiumModeloSelect').value);
+  if (!$('premiumFileInput').files.length) { toast('Escolha pelo menos um ficheiro', 'error'); return; }
   const form = new FormData(e.target);
   form.set('modelo_id', modeloId);
 
+  const btn = $('btnPublicarPremium');
+  btn.disabled = true;
+  btn.textContent = 'Enviando...';
   try {
     const res = await authFetch('/agency/dashboard/premium', { method: 'POST', body: form });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.erro || `HTTP ${res.status}`);
     toast('Publicado no premium!', 'success');
     e.target.reset();
+    atualizarSelecaoPremium();
     carregarPremiumAgency();
   } catch (err) {
     toast('Erro: ' + err.message, 'error');
+    atualizarSelecaoPremium();
   }
 }
 
@@ -1681,7 +2431,7 @@ async function carregarConteudosAgency() {
       <div class="grid-media-item">
         ${htmlThumbMidia(c.url, c.thumbnail_url, c.tipo === 'video')}
         <div class="grid-media-footer">
-          <span>${money(c.preco)}</span>
+          <span>${fmtDate(c.criado_em)}</span>
           <button onclick="excluirConteudoAgency(${c.id})">Excluir</button>
         </div>
       </div>
@@ -1694,18 +2444,24 @@ async function carregarConteudosAgency() {
 async function salvarNovoConteudo(e) {
   e.preventDefault();
   const modeloId = Number($('conteudosModeloSelect').value);
+  if (!$('conteudoFileInput').files.length) { toast('Escolha pelo menos um ficheiro', 'error'); return; }
   const form = new FormData(e.target);
   form.set('modelo_id', modeloId);
 
+  const btn = $('btnPublicarConteudo');
+  btn.disabled = true;
+  btn.textContent = 'Enviando...';
   try {
     const res = await authFetch('/agency/dashboard/conteudos', { method: 'POST', body: form });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.erro || `HTTP ${res.status}`);
     toast('Conteúdo publicado!', 'success');
     e.target.reset();
+    atualizarSelecaoConteudo();
     carregarConteudosAgency();
   } catch (err) {
     toast('Erro: ' + err.message, 'error');
+    atualizarSelecaoConteudo();
   }
 }
 
@@ -1789,6 +2545,11 @@ function iniciarCapaEditorAgency() {
 
 async function carregarAvatarCapaAgency() {
   const modeloId = Number($('avatarCapaModeloSelect').value);
+  if ($('inputAvatarAgency')) {
+    $('inputAvatarAgency').value = '';
+    $('btnSalvarAvatar').disabled = true;
+    $('avatarHint').textContent = 'Clique no avatar para escolher uma nova foto';
+  }
   if (!modeloId) return;
 
   try {
@@ -1800,20 +2561,43 @@ async function carregarAvatarCapaAgency() {
   }
 }
 
+document.addEventListener('DOMContentLoaded', () => {
+  const input = $('inputAvatarAgency');
+  if (!input) return;
+  input.addEventListener('change', () => {
+    const f = input.files[0];
+    $('btnSalvarAvatar').disabled = !f;
+    if (f) {
+      $('previewAvatarAgency').src = URL.createObjectURL(f);
+      $('avatarHint').textContent = 'Nova foto escolhida — clique em "Salvar Avatar" para confirmar';
+    }
+  });
+});
+
 async function salvarAvatarAgency(e) {
   e.preventDefault();
   const modeloId = Number($('avatarCapaModeloSelect').value);
+  if (!$('inputAvatarAgency').files.length) { toast('Escolha uma foto primeiro', 'error'); return; }
   const form = new FormData(e.target);
   form.set('modelo_id', modeloId);
 
+  const btn = $('btnSalvarAvatar');
+  btn.disabled = true;
+  btn.textContent = 'Salvando...';
   try {
     const res = await authFetch('/agency/dashboard/avatar', { method: 'POST', body: form });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.erro || `HTTP ${res.status}`);
     toast('Avatar atualizado!', 'success');
     $('previewAvatarAgency').src = data.avatar + '?t=' + Date.now();
+    e.target.reset();
+    $('avatarHint').textContent = 'Clique no avatar para escolher uma nova foto';
   } catch (err) {
     toast('Erro: ' + err.message, 'error');
+    carregarAvatarCapaAgency();
+  } finally {
+    btn.textContent = 'Salvar Avatar';
+    btn.disabled = true;
   }
 }
 

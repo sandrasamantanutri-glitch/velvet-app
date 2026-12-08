@@ -1924,9 +1924,23 @@ router.get("/premium", authAgencia, async (req, res) => {
     }
 
     const { rows } = await db.query(`
-      SELECT * FROM premium_posts
-      WHERE modelo_id = $1 AND ativo = true
-      ORDER BY created_at DESC
+      SELECT p.*,
+             COALESCE(m.nome_exibicao, m.nome) AS modelo_nome,
+             m.avatar AS modelo_avatar,
+             COALESCE(
+               json_agg(
+                 json_build_object('id', pm.id, 'url', pm.url, 'thumb_url', pm.thumb_url,
+                                   'tipo', pm.tipo, 'ordem', pm.ordem)
+                 ORDER BY pm.ordem ASC, pm.id ASC
+               ) FILTER (WHERE pm.id IS NOT NULL),
+               '[]'::json
+             ) AS midias
+      FROM premium_posts p
+      JOIN modelos m ON m.id = p.modelo_id
+      LEFT JOIN premium_post_midias pm ON pm.premium_post_id = p.id AND pm.ativo = true
+      WHERE p.modelo_id = $1 AND p.ativo = true
+      GROUP BY p.id, m.id
+      ORDER BY p.created_at DESC
     `, [modeloId]);
     res.json(rows);
   } catch (err) {
@@ -2631,6 +2645,227 @@ router.get("/transacoes-lista", authAgencia, async (req, res) => {
     res.json({ rows, totalPages: Math.ceil(Number(countQ.rows[0].count || 0) / limit), page });
   } catch (err) {
     console.error("Erro transacoes-lista agencia:", err);
+    res.status(500).json({ erro: "Erro interno" });
+  }
+});
+
+// ========== OCORRÊNCIAS (SOMENTE CONSULTA) ==========
+// Mostra as ocorrências abertas por clientes sobre modelos desta agência.
+// Gestão (responder/fechar) é exclusiva do admin. Dados pessoais do cliente não são expostos.
+
+router.get("/ocorrencias", authAgencia, async (req, res) => {
+  try {
+    const agenciaId = req.agencia.id;
+    const { status, search } = req.query;
+    const { limit, offset, page } = paginate(req.query, 1, 20);
+
+    const params = [agenciaId];
+    const cond = [`EXISTS (
+      SELECT 1 FROM modelos m
+      WHERE m.agencia_id = $1
+        AND (LOWER(m.nome_exibicao) = LOWER(o.modelo_nome) OR LOWER(m.nome) = LOWER(o.modelo_nome))
+    )`,
+    `o.tipo NOT IN ('vip_nao_liberou','midia_nao_desbloqueou')`];
+
+    if (status && status !== "todas") {
+      params.push(status);
+      cond.push(`o.status = $${params.length}`);
+    }
+    if (search) {
+      params.push(`%${search}%`);
+      cond.push(`(o.modelo_nome ILIKE $${params.length} OR o.descricao ILIKE $${params.length})`);
+    }
+    const where = "WHERE " + cond.join(" AND ");
+
+    const countRes = await db.query(`SELECT COUNT(*) FROM logs_ocorrencias o ${where}`, params);
+
+    params.push(limit, offset);
+    const { rows } = await db.query(`
+      SELECT o.id, o.tipo, o.subtipo, o.modelo_nome, o.descricao, o.status,
+             o.resposta, o.resposta_at, o.criado_em AS created_at
+      FROM logs_ocorrencias o
+      ${where}
+      ORDER BY o.criado_em DESC
+      LIMIT $${params.length - 1} OFFSET $${params.length}
+    `, params);
+
+    // Respostas já enviadas ao cliente (rascunhos não aparecem)
+    for (const r of rows) r.historico = [];
+    if (rows.length) {
+      try {
+        const { rows: hist } = await db.query(`
+          SELECT ocorrencia_id, resposta, criado_em
+          FROM logs_ocorrencias_rascunhos
+          WHERE ocorrencia_id = ANY($1) AND status_salvo <> 'pendente'
+          ORDER BY criado_em ASC
+        `, [rows.map(r => r.id)]);
+        for (const h of hist) {
+          const o = rows.find(r => r.id === h.ocorrencia_id);
+          if (o) o.historico.push({ resposta: h.resposta, criado_em: h.criado_em });
+        }
+      } catch (_) { /* tabela de histórico ainda não existe */ }
+      for (const r of rows) {
+        if (!r.historico.length && r.resposta && r.status === "fechada") {
+          r.historico = [{ resposta: r.resposta, criado_em: r.resposta_at }];
+        }
+        delete r.resposta;
+        delete r.resposta_at;
+      }
+    }
+
+    res.json({ rows, total: Number(countRes.rows[0].count), per_page: limit, page });
+  } catch (err) {
+    console.error("Erro listar ocorrências (agência):", err);
+    res.status(500).json({ erro: "Erro interno" });
+  }
+});
+
+// ========== RESTRIÇÕES CLIENTE → MODELO ==========
+// A agência bloqueia que um cliente veja o perfil de uma modelo dela (a pedido da modelo).
+// Só enxerga e altera restrições das próprias modelos.
+
+let _restricoesColunaPronta = null;
+function garantirColunaRestricoesAgencia() {
+  if (!_restricoesColunaPronta) {
+    _restricoesColunaPronta = db.query(`
+      ALTER TABLE cliente_modelo_restricoes
+        ADD COLUMN IF NOT EXISTS criado_por_agencia_id INTEGER REFERENCES agencias(id) ON DELETE SET NULL
+    `).catch(err => { _restricoesColunaPronta = null; throw err; });
+  }
+  return _restricoesColunaPronta;
+}
+
+router.get("/restricoes-cliente/busca-cliente", authAgencia, async (req, res) => {
+  try {
+    const q = String(req.query.q || "").trim();
+    if (q.length < 3) return res.json([]);
+
+    const { rows } = await db.query(`
+      SELECT c.id AS cliente_id, u.email, cd.nome_completo, cd.username
+      FROM clientes c
+      JOIN users u ON u.id = c.user_id
+      LEFT JOIN clientes_dados cd ON cd.cliente_id = c.id
+      WHERE u.email ILIKE $1 OR c.id::text = $2 OR cd.username ILIKE $1
+      ORDER BY c.id DESC
+      LIMIT 8
+    `, [`%${q}%`, q]);
+    res.json(rows);
+  } catch (err) {
+    console.error("Erro busca-cliente restrições (agência):", err);
+    res.status(500).json({ erro: "Erro interno" });
+  }
+});
+
+router.get("/restricoes-cliente/busca-modelo", authAgencia, async (req, res) => {
+  try {
+    const q = String(req.query.q || "").trim();
+    const { rows } = await db.query(`
+      SELECT m.id AS modelo_id, COALESCE(m.nome_exibicao, m.nome) AS nome_exibicao
+      FROM modelos m
+      WHERE m.agencia_id = $1 AND m.ativo = true
+        AND ($2 = '' OR m.nome_exibicao ILIKE $3 OR m.nome ILIKE $3 OR m.id::text = $2)
+      ORDER BY m.nome_exibicao
+      LIMIT 10
+    `, [req.agencia.id, q, `%${q}%`]);
+    res.json(rows);
+  } catch (err) {
+    console.error("Erro busca-modelo restrições (agência):", err);
+    res.status(500).json({ erro: "Erro interno" });
+  }
+});
+
+router.get("/restricoes-cliente", authAgencia, async (req, res) => {
+  try {
+    await garantirColunaRestricoesAgencia();
+    const agenciaId = req.agencia.id;
+    const { limit, offset, page } = paginate(req.query, 1, 20);
+    const q = String(req.query.q || "").trim();
+
+    const params = [agenciaId];
+    let where = "m.agencia_id = $1";
+    if (q) {
+      params.push(`%${q}%`, q);
+      where += ` AND (u.email ILIKE $2 OR m.nome_exibicao ILIKE $2 OR c.id::text = $3 OR m.id::text = $3)`;
+    }
+
+    const countQ = await db.query(`
+      SELECT COUNT(*)
+      FROM cliente_modelo_restricoes r
+      JOIN clientes c ON c.id = r.cliente_id
+      JOIN modelos  m ON m.id = r.modelo_id
+      JOIN users    u ON u.id = c.user_id
+      WHERE ${where}
+    `, params);
+
+    params.push(limit, offset);
+    const { rows } = await db.query(`
+      SELECT r.id, r.cliente_id, u.email AS cliente_email, cd.nome_completo AS cliente_nome,
+             r.modelo_id, COALESCE(m.nome_exibicao, m.nome) AS modelo_nome,
+             r.motivo, r.criado_em,
+             (r.criado_por_agencia_id = $1) AS pode_remover
+      FROM cliente_modelo_restricoes r
+      JOIN clientes c ON c.id = r.cliente_id
+      JOIN users    u ON u.id = c.user_id
+      JOIN modelos  m ON m.id = r.modelo_id
+      LEFT JOIN clientes_dados cd ON cd.cliente_id = c.id
+      WHERE ${where}
+      ORDER BY r.criado_em DESC
+      LIMIT $${params.length - 1} OFFSET $${params.length}
+    `, params);
+
+    res.json({ rows, totalPages: Math.ceil(Number(countQ.rows[0].count) / limit), page });
+  } catch (err) {
+    console.error("Erro listar restrições (agência):", err);
+    res.status(500).json({ erro: "Erro interno" });
+  }
+});
+
+router.post("/restricoes-cliente", authAgencia, async (req, res) => {
+  try {
+    await garantirColunaRestricoesAgencia();
+    const agenciaId = req.agencia.id;
+    const clienteId = Number(req.body.cliente_id);
+    const modeloId = Number(req.body.modelo_id);
+    const motivo = String(req.body.motivo || "").trim().slice(0, 300) || null;
+
+    if (!clienteId || !modeloId) {
+      return res.status(400).json({ erro: "Selecione o cliente e a modelo" });
+    }
+    if (!(await modeloPertenceAgencia(agenciaId, modeloId))) {
+      return res.status(404).json({ erro: "Modelo não encontrada nesta agência" });
+    }
+    const c = await db.query("SELECT id FROM clientes WHERE id = $1", [clienteId]);
+    if (!c.rows.length) return res.status(404).json({ erro: "Cliente não encontrado" });
+
+    const { rows } = await db.query(`
+      INSERT INTO cliente_modelo_restricoes (cliente_id, modelo_id, motivo, criado_por_agencia_id)
+      VALUES ($1, $2, $3, $4)
+      ON CONFLICT (cliente_id, modelo_id) DO NOTHING
+      RETURNING id
+    `, [clienteId, modeloId, motivo, agenciaId]);
+
+    if (!rows.length) return res.status(409).json({ erro: "Este cliente já está restrito para esta modelo" });
+    res.json({ ok: true, id: rows[0].id });
+  } catch (err) {
+    console.error("Erro criar restrição (agência):", err);
+    res.status(500).json({ erro: "Erro interno" });
+  }
+});
+
+// A agência só remove as restrições que ela mesma criou
+router.delete("/restricoes-cliente/:id", authAgencia, async (req, res) => {
+  try {
+    await garantirColunaRestricoesAgencia();
+    const { rowCount } = await db.query(`
+      DELETE FROM cliente_modelo_restricoes r
+      USING modelos m
+      WHERE r.id = $1 AND m.id = r.modelo_id AND m.agencia_id = $2
+        AND r.criado_por_agencia_id = $2
+    `, [req.params.id, req.agencia.id]);
+    if (!rowCount) return res.status(404).json({ erro: "Restrição não encontrada ou criada pela Velvet" });
+    res.json({ ok: true });
+  } catch (err) {
+    console.error("Erro remover restrição (agência):", err);
     res.status(500).json({ erro: "Erro interno" });
   }
 });

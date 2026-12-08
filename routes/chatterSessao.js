@@ -22,7 +22,8 @@ module.exports = function chatterSessaoRouter(db, sessoes) {
 
   router.get("/status", async (req, res) => {
     try {
-      const obrigatorio = await sessoes.obrigatorio();
+      const m = await db.query("SELECT agencia_id FROM modelos WHERE user_id = $1", [req.user.id]);
+      const obrigatorio = await sessoes.obrigatorio(m.rows[0]?.agencia_id ?? null);
       const id = sessaoDoPedido(req);
       const sessao = obrigatorio && id ? await sessoes.renovar(id) : null;
       res.json({
@@ -46,7 +47,7 @@ module.exports = function chatterSessaoRouter(db, sessoes) {
       await sessoes.migrar();
 
       const modelo = await db.query(
-        "SELECT id FROM modelos WHERE user_id = $1",
+        "SELECT id, agencia_id FROM modelos WHERE user_id = $1",
         [req.user.id]
       );
       if (!modelo.rows.length) {
@@ -54,8 +55,10 @@ module.exports = function chatterSessaoRouter(db, sessoes) {
       }
 
       const chatter = await db.query(
-        "SELECT id, nome, pin_hash FROM chatters WHERE codigo = $1 AND ativo",
-        [codigo]
+        `SELECT id, nome, pin_hash FROM chatters
+          WHERE codigo = $1 AND ativo
+            AND (agencia_id IS NULL OR agencia_id IS NOT DISTINCT FROM $2::int)`,
+        [codigo, modelo.rows[0]?.agencia_id ?? null]
       );
       const pessoa = chatter.rows[0];
       if (!pessoa || !(await bcrypt.compare(pin, pessoa.pin_hash))) {

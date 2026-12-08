@@ -18,13 +18,14 @@ const PAGOU = (cliente) => `
 
 const idValido = (v) => /^[1-9]\d{0,14}$/.test(String(v));
 
-module.exports = function premiumInteracoesRouter(db, auth) {
+// modoAgencia: a agência age como a modelo (escolhida por ?modelo_id=), com os mesmos registos
+module.exports = function premiumInteracoesRouter(db, auth, modoAgencia = false) {
   const router = express.Router();
 
   const limite = rateLimit({
     windowMs: 60 * 1000,
     max: 20,
-    keyGenerator: (req) => `u${req.user.id}`,
+    keyGenerator: (req) => `${modoAgencia ? "ag" : "u"}${req.user.id}`,
     message: { error: "muitas_tentativas" }
   });
 
@@ -40,6 +41,18 @@ module.exports = function premiumInteracoesRouter(db, auth) {
   // Identifica quem está logado (cliente ou modelo)
   router.use(auth, async (req, res, next) => {
     try {
+      if (modoAgencia) {
+        if (req.user.role !== "agencia") return res.status(403).json({ error: "sem_acesso" });
+        const modeloId = req.query.modelo_id;
+        if (!idValido(modeloId)) return res.status(403).json({ error: "sem_acesso" });
+        const m = await db.query(
+          `SELECT id FROM modelos WHERE id = $1 AND agencia_id = $2 LIMIT 1`,
+          [modeloId, req.user.id]
+        );
+        if (!m.rowCount) return res.status(403).json({ error: "sem_acesso" });
+        req.ator = { role: "modelo", id: m.rows[0].id };
+        return next();
+      }
       const { role, id } = req.user;
       if (role !== "cliente" && role !== "modelo") {
         return res.status(403).json({ error: "sem_acesso" });

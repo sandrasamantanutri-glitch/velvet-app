@@ -147,11 +147,11 @@
 </a>
 <a class="nav-item" data-page="restricoes-cliente">
   <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-1 14l-3-3 1.41-1.41L11 12.17l4.59-4.58L17 9l-6 6z"/></svg>
-  <span>Restrições cliente</span>
+  <span>Restrições de Clientes</span>
 </a>
 <a class="nav-item" data-page="chatters">
   <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
-  <span>Chat Agência</span>
+  <span>Chat Agencias</span>
 </a>
 </nav>
 
@@ -2461,7 +2461,8 @@
 
 <!-- RESTRIÇÕES CLIENTE -->
 <section class="page" id="page-restricoes-cliente">
-  <h3 style="margin-bottom:16px;">Restrições Cliente → Modelo</h3>
+  <h3 style="margin-bottom:4px;">Restrições de Clientes</h3>
+  <p style="margin:0 0 16px;font-size:13px;color:var(--text-secondary,#888);">Com a restrição, o perfil da modelo deixa de ser visível para aquele cliente específico. Aqui aparecem as restrições criadas por você e as criadas por todas as agências.</p>
 
   <!-- Formulário nova restrição -->
   <div style="border:1px solid var(--border,#2a2a4a);border-radius:10px;padding:20px;margin-bottom:24px;">
@@ -2510,6 +2511,7 @@
           <th>Cliente (email)</th>
           <th>Modelo</th>
           <th>Motivo</th>
+          <th>Criado por</th>
           <th>Criado em</th>
           <th>Ação</th>
         </tr>
@@ -2522,6 +2524,13 @@
 
 <!-- CHAT AGÊNCIA: quem atendeu, quando entrou e quando saiu -->
 <section class="page" id="page-chatters">
+  <div class="page-actions" style="gap:8px;align-items:center;">
+    <label style="font-size:13px;font-weight:600;">Agência
+      <select id="chAgenciaFiltro" class="input-select" style="width:240px;margin-left:6px;" onchange="trocarAgenciaChatters()">
+        <option value="">Todas as agências</option>
+      </select>
+    </label>
+  </div>
   <div class="tabs">
     <button class="tab active" data-tab="chatters-registro">Entradas e saídas</button>
     <button class="tab" data-tab="chatters-vendas">Vendas</button>
@@ -2538,14 +2547,25 @@
     </div>
     <div class="card">
       <h3>Registro do chat da agência (horário de São Paulo)</h3>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">
+        Uma linha por dia e por pessoa. Clique na seta para ver cada modelo em que entrou. As horas contam o tempo real online (entrar em várias modelos ao mesmo tempo não soma em dobro).
+      </p>
       <div style="overflow-x:auto;">
         <table class="table" id="tableChatterSessoes">
-          <thead><tr><th>Quem</th><th>Modelo</th><th>Entrou</th><th>Saiu</th><th>Duração</th><th>Como saiu</th></tr></thead>
+          <thead><tr><th style="width:30px;"></th><th>Dia</th><th>Quem</th><th>Modelos</th><th>Primeira entrada</th><th>Última saída</th><th>Horas online</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
     </div>
-    <div id="chSessoesPaginacao" class="pagination"></div>
+    <div class="card" style="margin-top:16px;">
+      <h3 id="chResumoTitulo">Resumo do período</h3>
+      <div style="overflow-x:auto;">
+        <table class="table" id="tableChatterResumo">
+          <thead><tr><th>Quem</th><th>Dias trabalhados</th><th>Dias não trabalhados</th><th>Total de horas</th><th>Média de horas por dia trabalhado</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
   </div>
 
   <div class="tab-content" id="tab-chatters-vendas">
@@ -2599,13 +2619,25 @@
       <button class="btn btn-primary" onclick="abrirModalChatter()">+ Cadastrar pessoa</button>
     </div>
     <div class="card">
+      <h3>Como usar o chat da agência (serviço de chatter)</h3>
+      <div style="font-size:13px;line-height:1.6;margin-bottom:16px;">
+        <p style="margin-bottom:8px;"><strong>Link do chat:</strong>
+          <a href="https://www.velvet.lat/chat-agency.html" target="_blank" rel="noopener">https://www.velvet.lat/chat-agency.html</a>
+        </p>
+        <ol style="margin:0 0 8px 18px;padding:0;">
+          <li>Cadastre a pessoa aqui na Equipe (<em>+ Cadastrar pessoa</em>), definindo um <strong>código</strong> e um <strong>PIN</strong> de uso individual.</li>
+          <li>O chatter deve estar com o login da modelo aberto na plataforma e abrir o link acima em uma <strong>segunda aba</strong> do mesmo navegador.</li>
+          <li>Na segunda aba, informar o <strong>código e PIN de chatter</strong> para começar o atendimento. A entrada e a saída ficam registradas em "Entradas e saídas".</li>
+        </ol>
+        <p style="color:var(--text-muted);">Para encerrar o acesso de alguém, desative a pessoa ou troque o PIN: a sessão dela é derrubada na hora.</p>
+      </div>
       <h3>Quem pode atender no chat da agência</h3>
       <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">
-        Enquanto houver alguém ativo nesta lista, o chat da agência pede código e PIN antes de abrir.
+        Enquanto houver alguém ativo para a agência da modelo (ou sem agência), o chat pede código e PIN antes de abrir. Quem é de uma agência só entra nas modelos dela.
       </p>
       <div style="overflow-x:auto;">
         <table class="table" id="tableChatters">
-          <thead><tr><th>Código</th><th>Nome</th><th>Status</th><th>Última entrada</th><th>Ações</th></tr></thead>
+          <thead><tr><th>Código</th><th>Nome</th><th>Agência</th><th>Status</th><th>Última entrada</th><th>Ações</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -2618,6 +2650,7 @@
   <form id="formChatter" onsubmit="salvarChatter(event)">
     <input type="hidden" name="id">
     <label>Nome<input type="text" name="nome" maxlength="80" required></label>
+    <label>Agência<select name="agencia_id" id="chModalAgencia" class="input-select"><option value="">Sem agência (equipe geral)</option></select></label>
     <label>Código<input type="text" name="codigo" maxlength="20" pattern="[A-Za-z0-9_\-]{2,20}" placeholder="Ex.: TH01" autocomplete="off" required></label>
     <label><span id="modalChatterPinRotulo">PIN (4 a 8 números)</span><input type="text" name="pin" inputmode="numeric" pattern="\d{4,8}" maxlength="8" autocomplete="off"></label>
     <div class="modal-actions">
