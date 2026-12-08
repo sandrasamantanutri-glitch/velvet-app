@@ -1650,6 +1650,7 @@ async function carregarOcorrencias(page = 1) {
             <span style="color:#9b87b8;font-size:12px;">${fmtDateTime(oc.created_at)}</span>
             <span style="margin-left:auto;font-size:13px;">#${oc.id}</span>
           </div>
+          <div style="font-size:13px;margin-bottom:4px;">Cliente: <strong>${escapeHtml(oc.nome_completo || '—')}</strong> · ${escapeHtml(oc.email || '—')} · ID ${oc.cliente_id ?? '—'}</div>
           ${oc.modelo_nome ? `<div style="font-size:13px;margin-bottom:4px;">Modelo: <strong>${escapeHtml(oc.modelo_nome)}</strong></div>` : ''}
           ${oc.descricao ? `<div style="font-size:13px;margin-bottom:8px;white-space:pre-wrap;">${escapeHtml(oc.descricao)}</div>` : ''}
           ${hist ? `<div style="background:#f8f5ff;border:1px solid #e5d9ff;border-radius:8px;padding:8px 12px;"><div style="font-size:12px;font-weight:700;color:#6f3cff;">Resposta da Velvet</div>${hist}</div>` : ''}
@@ -2045,7 +2046,7 @@ function thumbDeVideo(url, thumb) {
 }
 
 function htmlThumbMidia(url, thumb, isVideo) {
-  const thumbSrc = isVideo ? thumbDeVideo(url, thumb) : (thumb || url);
+  const thumbSrc = isVideo ? thumbDeVideo(url, thumb) : (url || thumb);
   const playIcon = isVideo
     ? `<div class="play-icon-overlay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>`
     : '';
@@ -2083,7 +2084,7 @@ async function carregarFeedAgency() {
     $('feedTotalMidias').textContent = (rows || []).length + ' mídias';
     $('gridFeed').innerHTML = (rows || []).map(c => {
       const isVideo = c.tipo === 'video';
-      const src = isVideo ? thumbDeVideo(c.url, c.thumbnail_url) : (c.thumbnail_url || c.url);
+      const src = isVideo ? thumbDeVideo(c.url, c.thumbnail_url) : (c.url || c.thumbnail_url);
       return `
         <div class="feed-thumb" onclick="abrirLightboxMidia('${c.url}', '${isVideo ? 'video' : 'imagem'}')">
           <img src="${src}" loading="lazy" onerror="this.style.visibility='hidden'">

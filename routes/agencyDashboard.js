@@ -2651,7 +2651,7 @@ router.get("/transacoes-lista", authAgencia, async (req, res) => {
 
 // ========== OCORRÊNCIAS (SOMENTE CONSULTA) ==========
 // Mostra as ocorrências abertas por clientes sobre modelos desta agência.
-// Gestão (responder/fechar) é exclusiva do admin. Dados pessoais do cliente não são expostos.
+// Gestão (responder/fechar) é exclusiva do admin. Mostra nome, email e ID do cliente (sem anexos).
 
 router.get("/ocorrencias", authAgencia, async (req, res) => {
   try {
@@ -2682,8 +2682,11 @@ router.get("/ocorrencias", authAgencia, async (req, res) => {
     params.push(limit, offset);
     const { rows } = await db.query(`
       SELECT o.id, o.tipo, o.subtipo, o.modelo_nome, o.descricao, o.status,
-             o.resposta, o.resposta_at, o.criado_em AS created_at
+             o.resposta, o.resposta_at, o.criado_em AS created_at,
+             o.cliente_id, o.nome_completo, COALESCE(o.email, u.email) AS email
       FROM logs_ocorrencias o
+      LEFT JOIN clientes c ON c.id = o.cliente_id
+      LEFT JOIN users u ON u.id = c.user_id
       ${where}
       ORDER BY o.criado_em DESC
       LIMIT $${params.length - 1} OFFSET $${params.length}
