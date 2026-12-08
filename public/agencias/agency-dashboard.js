@@ -170,9 +170,66 @@ async function carregarAgencia() {
   const data = await res.json();
 
   document.querySelector(".agency-badge").textContent = data.nome;
+
+  if (data.representa_modelos) aplicarModoRepresentante(data);
+  if (data.parcerias?.length) mostrarParceria(data.parcerias);
+  return data;
 }
 
-carregarAgencia();
+// Agência que representa as modelos: vê um único ganho (a parte das modelos) e as vendas brutas.
+// As demais agências continuam com as telas de sempre.
+function aplicarModoRepresentante(agencia) {
+  const pct = Number((Number(agencia.percentual_modelo || 0) * 100).toFixed(2));
+  const cabecalho = (tabela, colunas) => {
+    $(tabela).querySelector('thead').innerHTML = '<tr>' + colunas.map(c => `<th>${c}</th>`).join('') + '</tr>';
+  };
+  const emConstrucao = (pagina) => {
+    $(pagina).innerHTML = `<div class="card" style="text-align:center;padding:48px 16px">
+      <h3>Em construção</h3>
+      <p style="color:var(--text-muted)">Esta área ficará disponível em breve.</p>
+    </div>`;
+  };
+
+  cabecalho('tableTopModelos', ['#', 'Modelo', 'Vendas Brutas', `Ganhos (${pct}%)`, 'Assinantes']);
+  cabecalho('tableRanking', ['Posição', 'Modelo', 'Vendas Brutas', `Ganhos do Mês (${pct}%)`, 'Última Transação']);
+  cabecalho('tableTransacoes', ['Dia da Compra', 'Vendas Brutas', `Ganhos (${pct}%)`, 'Pendentes', 'Previsto Liberar', 'Liberados']);
+
+  $('page-transacoes').querySelector('.kpi-row').innerHTML = `
+    <div class="kpi-card purple"><span>Vendas Brutas</span><strong id="tx-bruto">--</strong><small id="tx-bruto-parte" style="display:block;font-size:0.7em;opacity:0.75"></small></div>
+    <div class="kpi-card green"><span>Total Liberado</span><strong id="tx-modelo-lib">--</strong></div>
+    <div class="kpi-card orange"><span>Total Pendente</span><strong id="tx-pend-modelo">--</strong><small style="display:block;font-size:0.7em;opacity:0.75">das compras do período</small></div>`;
+
+  $('formPercentuais').closest('.card').innerHTML = `
+    <h3>Distribuição de Percentuais</h3>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">
+      Calculada sobre o valor bruto das vendas. A taxa de 15% do gateway é paga à parte pelo cliente.
+    </p>
+    <table class="table" style="max-width:400px">
+      <tbody>
+        <tr><td>Modelos / ${escapeHtml(agencia.nome)}</td><td><strong>${pct}%</strong></td></tr>
+        <tr><td>Velvet e parceria</td><td><strong>${Number((100 - pct).toFixed(2))}%</strong></td></tr>
+      </tbody>
+    </table>`;
+
+  emConstrucao('page-fechamento');
+  emConstrucao('page-pagamentos-agencia');
+}
+
+// Menu "Parceria <nome>": só aparece para a agência que é parceira de outra
+function mostrarParceria(parcerias) {
+  const titulo = 'Parceria ' + parcerias.map(p => p.nome).join(' / ');
+  $('navParceria').style.display = '';
+  $('navParceria').querySelector('span').textContent = titulo;
+  pageTitles.parceria = titulo;
+  $('par-percentual').textContent = parcerias
+    .map(p => `${Number((Number(p.percentual || 0) * 100).toFixed(2))}% das vendas ${p.nome}`)
+    .join(' · ');
+}
+
+const perfilAgencia = carregarAgencia().catch(err => {
+  console.error('Erro ao carregar agência:', err);
+  return {};
+});
 
 // ========== NAVIGATION ==========
 
@@ -286,12 +343,20 @@ let chartFat, chartAcessosOverview;
 
 pageLoaders.overview = async function () {
   try {
+    const representa = (await perfilAgencia).representa_modelos;
     const data = await fetchJSON('/agency/dashboard/overview');
 
     $('kpi-modelos').textContent = Number(data.total_modelos ?? 0);
     $('kpi-vips').textContent = Number(data.vips_ativos ?? 0);
     $('kpi-fatd').textContent = money(Number(data.faturamento_dia ?? 0));
     $('kpi-fatm').textContent = money(Number(data.faturamento_mes ?? 0));
+
+    if (representa) {
+      [['kpi-fatd-pendente', data.bruto_dia], ['kpi-fatm-pendente', data.bruto_mes]].forEach(([id, valor]) => {
+        $(id).textContent = 'Vendas brutas: ' + money(valor);
+        $(id).style.display = 'block';
+      });
+    }
 
     // Chart faturamento últimos 12 meses
     if (chartFat) {
@@ -355,8 +420,8 @@ pageLoaders.overview = async function () {
     tbody.innerHTML = (data.top_modelos || []).map((m, i) => `<tr>
       <td>${i + 1}</td>
       <td>${m.nome || 'Modelo #' + m.modelo_id}</td>
-      <td>${money(m.ganhos_modelo)}</td>
-      <td>${money(m.ganhos_agencia)}</td>
+      <td>${money(representa ? m.vendas_brutas : m.ganhos_modelo)}</td>
+      <td>${money(representa ? m.ganhos_modelo : m.ganhos_agencia)}</td>
       <td>${Number(m.assinantes || 0)}</td>
     </tr>`).join('') || emptyRow(5);
 
@@ -549,6 +614,7 @@ async function resetSenha() {
 let fechamentosAgencyCache = [];
 
 pageLoaders.fechamento = async function () {
+  if ((await perfilAgencia).representa_modelos) return;
   try {
     const data = await fetchJSON('/agency/dashboard/fechamentos-agency');
     fechamentosAgencyCache = data.rows || [];
@@ -901,6 +967,7 @@ async function carregarRanking() {
       ? `/agency/dashboard/ranking?mes=${encodeURIComponent(mes)}`
       : '/agency/dashboard/ranking';
 
+    const representa = (await perfilAgencia).representa_modelos;
     const data = await fetchJSON(url);
 
     const tbody = $('tableRanking').querySelector('tbody');
@@ -908,8 +975,8 @@ async function carregarRanking() {
       <tr>
         <td><strong>${i + 1}</strong></td>
         <td>${r.nome || 'Modelo #' + r.modelo_id}</td>
-        <td>${money(r.ganhos_total)}</td>
-        <td>${money(r.ganhos_agencia)}</td>
+        <td>${money(representa ? r.vendas_brutas : r.ganhos_total)}</td>
+        <td>${money(representa ? r.ganhos_total : r.ganhos_agencia)}</td>
         <td>${fmtDateTime(r.atualizado_em)}</td>
       </tr>
     `).join('') || emptyRow(5);
@@ -945,6 +1012,7 @@ async function carregarRanking() {
 // ========== 15. PAGAMENTOS ==========
 
 pageLoaders['pagamentos-agencia'] = async function () {
+  if ((await perfilAgencia).representa_modelos) return;
   await carregarPagamentosAgenciaRecebidos();
   await carregarPagamentosModelosRecebidos();
 };
@@ -1158,13 +1226,20 @@ async function carregarTransacoes() {
   const money = v => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   try {
+    const representa = (await perfilAgencia).representa_modelos;
     const data = await fetchJSON(`/agency/dashboard/transacoes?${params}`);
     const t = data.totais || {};
 
     $('tx-modelo-lib').textContent   = money(t.liberado_modelo);
-    $('tx-agencia-lib').textContent  = money(t.liberado_agencia);
-    $('tx-pend-modelo').textContent  = money(t.pendente_modelo);
-    $('tx-pend-agencia').textContent = money(t.pendente_agencia);
+    if (representa) {
+      $('tx-pend-modelo').textContent = money(t.pendente_compras);
+      $('tx-bruto').textContent       = money(t.bruto_compras);
+      $('tx-bruto-parte').textContent = 'sua parte: ' + money(t.modelo_compras);
+    } else {
+      $('tx-agencia-lib').textContent  = money(t.liberado_agencia);
+      $('tx-pend-modelo').textContent  = money(t.pendente_modelo);
+      $('tx-pend-agencia').textContent = money(t.pendente_agencia);
+    }
 
     const hintMod  = $('tx-pend-modelo-hint');
     const hintAgen = $('tx-pend-agencia-hint');
@@ -1184,7 +1259,7 @@ async function carregarTransacoes() {
         return `<div style="margin-bottom:4px">
           <span class="badge badge-success" style="font-size:11px">${dt}</span>
           <span style="font-size:12px;margin-left:4px">${money(total)}</span>
-          <br><small style="opacity:.65;font-size:11px">${money(libMod)} modelo · ${money(libAgen)} ag.</small>
+          ${representa ? '' : `<br><small style="opacity:.65;font-size:11px">${money(libMod)} modelo · ${money(libAgen)} ag.</small>`}
         </div>`;
       }).join('');
     }
@@ -1192,7 +1267,13 @@ async function carregarTransacoes() {
     function renderPrevisao(row) {
       const pendMod = Number(row.pendente_modelo || 0);
       if (pendMod <= 0) return '<span style="opacity:0.35">—</span>';
-      const dt = row.proxima_liberacao ? fmtDia(row.proxima_liberacao) : '?';
+      let dt = row.proxima_liberacao ? fmtDia(row.proxima_liberacao) : '?';
+      // Stripe ainda sem data confirmada (sincroniza 1x ao dia): estima compra + 30 dias
+      if (representa && !row.proxima_liberacao) {
+        const previsao = new Date(String(row.dia).substring(0, 10) + 'T00:00:00Z');
+        previsao.setUTCDate(previsao.getUTCDate() + 30);
+        dt = fmtDia(previsao.toISOString()) + ' (estimada)';
+      }
       return `<span class="badge badge-warning" style="font-size:11px">libera ${dt}</span>`;
     }
 
@@ -1202,7 +1283,7 @@ async function carregarTransacoes() {
       const total = pendMod + pendAgen;
       if (total <= 0) return '<span style="opacity:0.35">—</span>';
       return `<span class="badge badge-warning">${money(total)}</span>`
-        + `<br><small style="opacity:.7;font-size:11px">${money(pendMod)} modelo</small>`;
+        + (representa ? '' : `<br><small style="opacity:.7;font-size:11px">${money(pendMod)} modelo</small>`);
     }
 
     const tbody = $('tableTransacoes').querySelector('tbody');
@@ -1214,8 +1295,8 @@ async function carregarTransacoes() {
       const rowStyle = isPrev ? ' style="background:rgba(139,92,246,.04)"' : '';
       return `<tr${rowStyle}>
         <td>${diaCell}</td>
-        <td>${money(r.ganhos_modelo)}</td>
-        <td>${money(r.ganhos_agencia)}</td>
+        <td>${money(representa ? r.vendas_brutas : r.ganhos_modelo)}</td>
+        <td>${money(representa ? Number(r.ganhos_modelo || 0) + Number(r.pendente_modelo || 0) : r.ganhos_agencia)}</td>
         <td>${renderPendentes(r)}</td>
         <td>${renderPrevisao(r)}</td>
         <td>${renderDesbloqueados(r)}</td>
@@ -1239,6 +1320,52 @@ function renderTxPagination() {
     html += `<button class="btn ${p === _txPage ? 'btn-primary' : 'btn-ghost'}" style="min-width:36px" onclick="_txPage=${p};carregarTransacoes()">${p}</button>`;
   }
   el.innerHTML = html;
+}
+
+// ---------- PARCERIA ----------
+
+pageLoaders.parceria = async function () {
+  const select = $('parceriaMes');
+  if (!select.options.length) populateMonthSelect(select);
+  select.onchange = carregarParceria;
+  await carregarParceria();
+};
+
+async function carregarParceria() {
+  const diaBR = d => d ? String(d).substring(0, 10).split('-').reverse().join('/') : '';
+  try {
+    const data = await fetchJSON(`/agency/dashboard/parceria?mes=${$('parceriaMes').value}`);
+
+    $('par-bruto').textContent    = money(data.totais.vendas_brutas);
+    $('par-total').textContent    = money(data.totais.parceria);
+    $('par-liberado').textContent = money(data.totais.liberado_no_mes);
+    $('par-pendente').textContent = money(data.totais.pendente);
+
+    $('tableParceria').querySelector('tbody').innerHTML = data.dias.map(r => {
+      let previsao = '—';
+      if (r.pendente > 0) {
+        if (r.proxima_liberacao) {
+          previsao = diaBR(r.proxima_liberacao);
+        } else {
+          // Stripe ainda sem data confirmada: estima compra + 30 dias
+          const d = new Date(r.dia + 'T00:00:00Z');
+          d.setUTCDate(d.getUTCDate() + 30);
+          previsao = diaBR(d.toISOString()) + ' (estimada)';
+        }
+      }
+      return `<tr>
+        <td>${diaBR(r.dia)}</td>
+        <td>${money(r.vendas_brutas)}</td>
+        <td>${money(r.parceria)}</td>
+        <td>${money(r.liberado)}</td>
+        <td>${money(r.pendente)}</td>
+        <td>${previsao}</td>
+      </tr>`;
+    }).join('') || emptyRow(6);
+  } catch (err) {
+    console.error('Erro parceria:', err);
+    toast('Erro ao carregar a parceria', 'error');
+  }
 }
 
 // ---------- OFERTAS ----------

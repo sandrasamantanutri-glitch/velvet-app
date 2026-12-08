@@ -5375,6 +5375,14 @@ pageLoaders.agencias = async function () {
   }
 };
 
+// Explica de onde vem o valor, só para agências com regra especial
+function detalheGanhoAgencia(r) {
+  const linhas = [];
+  if (r.representa_modelos) linhas.push('inclui a parte das modelos');
+  if (r.ganho_parceria > 0) linhas.push(`próprios ${money(r.ganho_proprio)} + parceria ${money(r.ganho_parceria)}`);
+  return linhas.map(l => `<br><small style="font-weight:400;opacity:.7">${l}</small>`).join('');
+}
+
 async function carregarGanhosAgencias() {
   const mes = $('pagAgMes').value;
   const ano = $('pagAgAno').value;
@@ -5387,7 +5395,7 @@ async function carregarGanhosAgencias() {
       return `
         <tr>
           <td style="font-weight:600;">${r.agencia_nome}</td>
-          <td style="font-weight:600;">${money(r.ganho_mes)}</td>
+          <td style="font-weight:600;">${money(r.ganho_mes)}${detalheGanhoAgencia(r)}</td>
           <td style="color:#43a047;">${money(r.pago_mes)}</td>
           <td style="font-weight:700;color:${saldoColor};">${saldoText}</td>
         </tr>

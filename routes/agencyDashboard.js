@@ -7,6 +7,7 @@ const router = express.Router();
 const db = require("../db");
 const auth = require("../middleware/auth");
 const authAgencia = require("../middleware/authAgencia");
+const { agenciaRepresentaModelos, sqlParceiraFee } = require("../utils/agenciaRepresentante");
 const bcrypt = require("bcrypt");
 const AWS = require('aws-sdk');
 const multer = require('multer');
@@ -106,11 +107,21 @@ function assinarArquivoPrivado(key) {
 router.get("/name-agency", authAgencia, async (req, res) => {
   try {
     const { rows } = await db.query(
-      "SELECT id, nome FROM agencias WHERE id = $1",
+      "SELECT id, nome, percentual_modelo FROM agencias WHERE id = $1",
+      [req.agencia.id]
+    );
+    const representa_modelos = await agenciaRepresentaModelos(db, req.agencia.id);
+
+    // Agências das quais esta é parceira (vazio para quem não tem parceria)
+    const { rows: parcerias } = await db.query(
+      `SELECT a.nome, (to_jsonb(a)->>'percentual_parceira')::numeric AS percentual
+         FROM agencias a
+        WHERE (to_jsonb(a)->>'agencia_parceira_id')::int = $1
+        ORDER BY a.nome`,
       [req.agencia.id]
     );
 
-    res.json(rows[0]);
+    res.json({ ...rows[0], representa_modelos, parcerias });
   } catch (err) {
     res.status(500).json({ erro: "Erro interno" });
   }
@@ -119,6 +130,10 @@ router.get("/name-agency", authAgencia, async (req, res) => {
 router.get("/overview", authAgencia, async (req, res) => {
   try {
     const agenciaId = req.agencia.id;
+
+    // Representante: o faturamento dela é a parte das modelos (não há fatia de agência)
+    const representa = await agenciaRepresentaModelos(db, agenciaId);
+    const COL = representa ? 'valor_modelo' : 'agency_fee';
 
     const [modelos, vips, fatd, fatm, fat12m, acessos, top] = await Promise.all([
 
@@ -143,7 +158,7 @@ router.get("/overview", authAgencia, async (req, res) => {
       // disponivel_em é UTC midnight — NÃO aplicar AT TIME ZONE, comparar como date UTC
       db.query(`
         SELECT
-          COALESCE(SUM(agency_fee) FILTER (WHERE
+          COALESCE(SUM(${COL}) FILTER (WHERE
             (gateway IS DISTINCT FROM 'stripe'
               AND DATE(created_at AT TIME ZONE 'America/Sao_Paulo') = DATE(NOW() AT TIME ZONE 'America/Sao_Paulo'))
             OR
@@ -151,7 +166,16 @@ router.get("/overview", authAgencia, async (req, res) => {
               AND disponivel_em IS NOT NULL
               AND disponivel_em <= NOW()
               AND disponivel_em::date = (NOW() AT TIME ZONE 'America/Sao_Paulo')::date)
-          ), 0) AS total
+          ), 0) AS total,
+          COALESCE(SUM(valor_bruto) FILTER (WHERE
+            (gateway IS DISTINCT FROM 'stripe'
+              AND DATE(created_at AT TIME ZONE 'America/Sao_Paulo') = DATE(NOW() AT TIME ZONE 'America/Sao_Paulo'))
+            OR
+            (gateway = 'stripe'
+              AND disponivel_em IS NOT NULL
+              AND disponivel_em <= NOW()
+              AND disponivel_em::date = (NOW() AT TIME ZONE 'America/Sao_Paulo')::date)
+          ), 0) AS bruto
         FROM vw_transacoes_agencia
         WHERE agencia_id = $1
           AND status = 'pago'
@@ -159,14 +183,14 @@ router.get("/overview", authAgencia, async (req, res) => {
 
       // FATURAMENTO MÊS — mesma lógica do gráfico: PIX por created_at, Stripe por disponivel_em (ambos com timezone BR)
       db.query(`
-        SELECT COALESCE(SUM(agency_fee), 0) AS total
+        SELECT COALESCE(SUM(valor), 0) AS total, COALESCE(SUM(valor_bruto), 0) AS bruto
         FROM (
-          SELECT agency_fee
+          SELECT ${COL} AS valor, valor_bruto
           FROM vw_transacoes_agencia
           WHERE agencia_id = $1 AND status = 'pago' AND gateway IS DISTINCT FROM 'stripe'
             AND DATE_TRUNC('month', created_at AT TIME ZONE 'America/Sao_Paulo') = DATE_TRUNC('month', NOW() AT TIME ZONE 'America/Sao_Paulo')
           UNION ALL
-          SELECT agency_fee
+          SELECT ${COL} AS valor, valor_bruto
           FROM vw_transacoes_agencia
           WHERE agencia_id = $1 AND status = 'pago' AND gateway = 'stripe'
             AND disponivel_em IS NOT NULL AND disponivel_em <= NOW()
@@ -178,19 +202,19 @@ router.get("/overview", authAgencia, async (req, res) => {
       db.query(`
         SELECT
           TO_CHAR(meses.mes, 'YYYY-MM') AS mes,
-          COALESCE(SUM(t.agency_fee), 0) AS total
+          COALESCE(SUM(t.valor), 0) AS total
         FROM generate_series(
           DATE_TRUNC('month', NOW() AT TIME ZONE 'America/Sao_Paulo') - INTERVAL '11 months',
           DATE_TRUNC('month', NOW() AT TIME ZONE 'America/Sao_Paulo'),
           INTERVAL '1 month'
         ) AS meses(mes)
         LEFT JOIN (
-          SELECT agency_fee,
+          SELECT ${COL} AS valor,
             DATE_TRUNC('month', created_at AT TIME ZONE 'America/Sao_Paulo') AS mes_ref
           FROM vw_transacoes_agencia
           WHERE agencia_id = $1 AND status = 'pago' AND gateway IS DISTINCT FROM 'stripe'
           UNION ALL
-          SELECT agency_fee,
+          SELECT ${COL} AS valor,
             DATE_TRUNC('month', disponivel_em AT TIME ZONE 'America/Sao_Paulo') AS mes_ref
           FROM vw_transacoes_agencia
           WHERE agencia_id = $1 AND status = 'pago' AND gateway = 'stripe'
@@ -237,6 +261,7 @@ router.get("/overview", authAgencia, async (req, res) => {
           COALESCE(m.nome_exibicao, m.nome) AS nome,
           ROUND(COALESCE(SUM(t.valor_modelo), 0)::numeric, 2) AS ganhos_modelo,
           ROUND(COALESCE(SUM(t.agency_fee), 0)::numeric, 2) AS ganhos_agencia,
+          ROUND(COALESCE(SUM(t.valor_bruto), 0)::numeric, 2) AS vendas_brutas,
           MAX(t.created_at) AS atualizado_em,
           (SELECT COUNT(*) FROM vw_vips_agencia v WHERE v.modelo_id = t.modelo_id AND v.ativo = true AND v.agencia_id = $1) AS assinantes
         FROM transacoes_agency t
@@ -267,6 +292,8 @@ router.get("/overview", authAgencia, async (req, res) => {
       vips_ativos: Number(vips.rows[0]?.total || 0),
       faturamento_dia: Number(fatd.rows[0]?.total || 0),
       faturamento_mes: Number(fatm.rows[0]?.total || 0),
+      bruto_dia: Number(fatd.rows[0]?.bruto || 0),
+      bruto_mes: Number(fatm.rows[0]?.bruto || 0),
       faturamento_12m: (fat12m.rows || []).map(r => ({
         mes: r.mes,
         total: Number(r.total || 0)
@@ -280,6 +307,7 @@ router.get("/overview", authAgencia, async (req, res) => {
         nome: r.nome,
         ganhos_modelo: Number(r.ganhos_modelo || 0),
         ganhos_agencia: Number(r.ganhos_agencia || 0),
+        vendas_brutas: Number(r.vendas_brutas || 0),
         assinantes: Number(r.assinantes || 0)
       }))
     });
@@ -486,6 +514,10 @@ router.put("/agency/percentuais", authAgencia, async (req, res) => {
   try {
     const agenciaId = req.agencia.id;
     const { percentual_agencia, percentual_modelo } = req.body;
+
+    if (await agenciaRepresentaModelos(db, agenciaId)) {
+      return res.status(403).json({ erro: "A distribuição desta agência é definida pela Velvet." });
+    }
 
     // valores vindos do frontend (em %)
     const ag = Number(percentual_agencia);
@@ -1354,15 +1386,16 @@ router.get("/ranking", authAgencia, async (req, res) => {
         COALESCE(m.nome_exibicao, m.nome) AS nome,
         ROUND(COALESCE(SUM(u.valor_modelo), 0)::numeric, 2) AS ganhos_total,
         ROUND(COALESCE(SUM(u.agency_fee), 0)::numeric, 2) AS ganhos_agencia,
+        ROUND(COALESCE(SUM(u.valor_bruto), 0)::numeric, 2) AS vendas_brutas,
         MAX(u.created_at) AS atualizado_em
       FROM modelos m
       LEFT JOIN (
-        SELECT modelo_id, valor_modelo, agency_fee, created_at
+        SELECT modelo_id, valor_modelo, agency_fee, valor_bruto, created_at
         FROM vw_transacoes_agencia
         WHERE agencia_id = $1 AND status = 'pago' AND gateway IS DISTINCT FROM 'stripe'
           AND ${pixMesFilter}
         UNION ALL
-        SELECT modelo_id, valor_modelo, agency_fee, created_at
+        SELECT modelo_id, valor_modelo, agency_fee, valor_bruto, created_at
         FROM vw_transacoes_agencia
         WHERE agencia_id = $1 AND status = 'pago' AND gateway = 'stripe'
           AND disponivel_em IS NOT NULL AND disponivel_em <= NOW()
@@ -2230,6 +2263,71 @@ router.get("/chat-form/:modelo_id", async (req, res) => {
 });
 
 // ========== TRANSAÇÕES ==========
+// Ganhos de parceria: só totais por dia de compra, sem dados das modelos da outra agência.
+router.get("/parceria", authAgencia, async (req, res) => {
+  try {
+    const mes = String(req.query.mes || '');
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) {
+      return res.status(400).json({ erro: "Parâmetro mes inválido. Use YYYY-MM" });
+    }
+    const params = [req.agencia.id, mes];
+
+    const MINHAS = "(to_jsonb(t)->>'agencia_parceira_id')::int = $1 AND t.status = 'pago'";
+    const LIBERADA = "(t.gateway IS DISTINCT FROM 'stripe' OR (t.disponivel_em IS NOT NULL AND t.disponivel_em <= NOW()))";
+    const MES_COMPRA = "TO_CHAR(t.created_at AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM') = $2";
+    const FEE = sqlParceiraFee('t');
+
+    const [liberadoQ, diasQ] = await Promise.all([
+      // Mesma regra do valor a pagar no admin: PIX pela compra, Stripe pela liberação no mês
+      db.query(`
+        SELECT COALESCE(SUM(${FEE}), 0) AS total
+        FROM transacoes_agency t
+        WHERE ${MINHAS} AND ${LIBERADA} AND (
+          (t.gateway IS DISTINCT FROM 'stripe' AND ${MES_COMPRA})
+          OR (t.gateway = 'stripe' AND TO_CHAR(t.disponivel_em AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM') = $2)
+        )
+      `, params),
+      db.query(`
+        SELECT
+          TO_CHAR(DATE(t.created_at AT TIME ZONE 'America/Sao_Paulo'), 'YYYY-MM-DD') AS dia,
+          COALESCE(SUM(t.valor_bruto), 0) AS vendas_brutas,
+          COALESCE(SUM(${FEE}), 0) AS parceria,
+          COALESCE(SUM(CASE WHEN ${LIBERADA} THEN ${FEE} ELSE 0 END), 0) AS liberado,
+          COALESCE(SUM(CASE WHEN NOT ${LIBERADA} THEN ${FEE} ELSE 0 END), 0) AS pendente,
+          TO_CHAR(MIN(CASE WHEN NOT ${LIBERADA} AND t.disponivel_em IS NOT NULL
+            THEN DATE(t.disponivel_em AT TIME ZONE 'UTC') END), 'YYYY-MM-DD') AS proxima_liberacao
+        FROM transacoes_agency t
+        WHERE ${MINHAS} AND ${MES_COMPRA}
+        GROUP BY 1
+        ORDER BY 1 DESC
+      `, params),
+    ]);
+
+    const dias = diasQ.rows.map(r => ({
+      dia: r.dia,
+      vendas_brutas: Number(r.vendas_brutas),
+      parceria: Number(r.parceria),
+      liberado: Number(r.liberado),
+      pendente: Number(r.pendente),
+      proxima_liberacao: r.proxima_liberacao,
+    }));
+    const somar = campo => Number(dias.reduce((s, d) => s + d[campo], 0).toFixed(2));
+
+    res.json({
+      totais: {
+        vendas_brutas: somar('vendas_brutas'),
+        parceria: somar('parceria'),
+        pendente: somar('pendente'),
+        liberado_no_mes: Number(liberadoQ.rows[0].total),
+      },
+      dias,
+    });
+  } catch (err) {
+    console.error("Erro parceria:", err);
+    res.status(500).json({ erro: "Erro interno" });
+  }
+});
+
 router.get("/transacoes", authAgencia, async (req, res) => {
   try {
     const agenciaId = req.agencia.id;
@@ -2308,7 +2406,9 @@ router.get("/transacoes", authAgencia, async (req, res) => {
           COALESCE(SUM(CASE WHEN t.status='pago' AND ${DISP}     THEN t.valor_modelo ELSE 0 END), 0) AS liberado_modelo_base,
           COALESCE(SUM(CASE WHEN t.status='pago' AND ${DISP}     THEN t.agency_fee   ELSE 0 END), 0) AS liberado_agencia_base,
           COALESCE(SUM(CASE WHEN t.status='pago' AND NOT ${DISP} THEN t.valor_modelo ELSE 0 END), 0) AS pendente_modelo_all,
-          COALESCE(SUM(CASE WHEN t.status='pago' AND NOT ${DISP} THEN t.agency_fee   ELSE 0 END), 0) AS pendente_agencia_all
+          COALESCE(SUM(CASE WHEN t.status='pago' AND NOT ${DISP} THEN t.agency_fee   ELSE 0 END), 0) AS pendente_agencia_all,
+          COALESCE(SUM(CASE WHEN t.status='pago' THEN t.valor_bruto  ELSE 0 END), 0) AS bruto_compras,
+          COALESCE(SUM(CASE WHEN t.status='pago' THEN t.valor_modelo ELSE 0 END), 0) AS modelo_compras
         FROM transacoes_agency t
         JOIN modelos m ON m.id = t.modelo_id
         WHERE ${whereRows}
@@ -2324,6 +2424,7 @@ router.get("/transacoes", authAgencia, async (req, res) => {
       db.query(`
         SELECT
           TO_CHAR((${DIA}), 'YYYY-MM-DD') AS dia,
+          COALESCE(SUM(CASE WHEN t.status='pago' THEN t.valor_bruto ELSE 0 END), 0) AS vendas_brutas,
           COALESCE(SUM(CASE WHEN t.status='pago' AND ${DISP}     THEN t.valor_modelo ELSE 0 END), 0) AS ganhos_modelo,
           COALESCE(SUM(CASE WHEN t.status='pago' AND ${DISP}     THEN t.agency_fee   ELSE 0 END), 0) AS ganhos_agencia,
           COALESCE(SUM(CASE WHEN t.status='pago' AND NOT ${DISP} THEN t.valor_modelo ELSE 0 END), 0) AS pendente_modelo,
@@ -2344,7 +2445,8 @@ router.get("/transacoes", authAgencia, async (req, res) => {
           TO_CHAR(DATE(t.created_at AT TIME ZONE 'America/Sao_Paulo'), 'YYYY-MM-DD') AS dia,
           TO_CHAR(DATE(t.disponivel_em AT TIME ZONE 'UTC'), 'YYYY-MM-DD') AS dia_lib,
           COALESCE(SUM(t.valor_modelo), 0) AS lib_modelo,
-          COALESCE(SUM(t.agency_fee),   0) AS lib_agencia
+          COALESCE(SUM(t.agency_fee),   0) AS lib_agencia,
+          COALESCE(SUM(t.valor_bruto),  0) AS lib_bruto
         FROM transacoes_agency t
         JOIN modelos m ON m.id = t.modelo_id
         WHERE m.agencia_id = $1
@@ -2363,7 +2465,8 @@ router.get("/transacoes", authAgencia, async (req, res) => {
           TO_CHAR(DATE(t.created_at AT TIME ZONE 'America/Sao_Paulo'), 'YYYY-MM-DD') AS dia,
           TO_CHAR(DATE(t.disponivel_em AT TIME ZONE 'UTC'), 'YYYY-MM-DD') AS dia_lib,
           COALESCE(SUM(t.valor_modelo), 0) AS lib_modelo,
-          COALESCE(SUM(t.agency_fee),   0) AS lib_agencia
+          COALESCE(SUM(t.agency_fee),   0) AS lib_agencia,
+          COALESCE(SUM(t.valor_bruto),  0) AS lib_bruto
         FROM transacoes_agency t
         JOIN modelos m ON m.id = t.modelo_id
         WHERE m.agencia_id = $1
@@ -2395,7 +2498,7 @@ router.get("/transacoes", authAgencia, async (req, res) => {
     const extraLibMap = {};
     for (const r of extraLibRowsQ.rows) {
       if (!extraLibMap[r.dia]) extraLibMap[r.dia] = [];
-      extraLibMap[r.dia].push({ data: r.dia_lib, modelo: Number(r.lib_modelo), agencia: Number(r.lib_agencia) });
+      extraLibMap[r.dia].push({ data: r.dia_lib, modelo: Number(r.lib_modelo), agencia: Number(r.lib_agencia), bruto: Number(r.lib_bruto) });
     }
 
     // Linhas extras: uma por dia de compra anterior que teve liberação neste mês (informativo)
@@ -2403,6 +2506,7 @@ router.get("/transacoes", authAgencia, async (req, res) => {
       dia: diaCompra,
       ganhos_modelo:  libs.reduce((s, l) => s + l.modelo, 0),
       ganhos_agencia: libs.reduce((s, l) => s + l.agencia, 0),
+      vendas_brutas:  libs.reduce((s, l) => s + l.bruto, 0),
       pendente_modelo: 0,
       pendente_agencia: 0,
       proxima_liberacao: null,
@@ -2427,7 +2531,13 @@ router.get("/transacoes", authAgencia, async (req, res) => {
     const pendente_agencia = sd ? Number(sd.pend_agencia) : Number(t0.pendente_agencia_all);
 
     res.json({
-      totais: { liberado_modelo, liberado_agencia, pendente_modelo, pendente_agencia },
+      totais: {
+        liberado_modelo, liberado_agencia, pendente_modelo, pendente_agencia,
+        // compras do período filtrado (liberadas ou não)
+        bruto_compras:   Number(t0.bruto_compras),
+        modelo_compras:  Number(t0.modelo_compras),
+        pendente_compras: Number(t0.pendente_modelo_all),
+      },
       rows,
       totalPages: Math.ceil(Number(countQ.rows[0].count || 0) / limit),
       page,
