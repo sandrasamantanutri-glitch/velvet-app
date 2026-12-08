@@ -532,6 +532,7 @@ async function register() {
         preToken: otpPreToken,
         ref,
         src,
+        visitante: localStorage.getItem("velvet_visitante"),
         fingerprint: gerarFingerprint()
       })
     });
@@ -680,13 +681,16 @@ const confirmarSenha = document.getElementById("forgotConfirmPassword").value;
 
 function capturarOrigemTrafego() {
   const params = new URLSearchParams(window.location.search);
+  const veioDoProprioSite = document.referrer.startsWith(window.location.origin);
+  const referrerExterno = veioDoProprioSite ? "" : document.referrer;
 
   const origem = {
     ref_modelo: params.get("ref") || params.get("modelo_id") || params.get("id"),
     origem_trafego:
       params.get("src") ||
       params.get("utm_source") ||
-      document.referrer ||
+      referrerExterno ||
+      (veioDoProprioSite && localStorage.getItem("origem_trafego")) ||
       "direto",
 
     utm_source: params.get("utm_source"),

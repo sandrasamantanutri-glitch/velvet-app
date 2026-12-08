@@ -228,11 +228,13 @@
     <div class="page-actions">
       <select id="acessosMes" class="input-select"></select>
     </div>
+    <div id="funilAcessos"></div>
+    <h3 style="margin:8px 0">Cadastros por origem</h3>
     <div class="kpi-row">
       <div class="kpi-card purple"><span>Instagram</span><strong id="kpi-insta">--</strong></div>
       <div class="kpi-card blue"><span>TikTok</span><strong id="kpi-tiktok">--</strong></div>
-      <div class="kpi-card green"><span>Acesso Direto</span><strong id="kpi-direto">--</strong></div>
-      <div class="kpi-card orange"><span>Total Mês</span><strong id="kpi-totalAcessos">--</strong></div>
+      <div class="kpi-card green"><span>Direto</span><strong id="kpi-direto">--</strong></div>
+      <div class="kpi-card orange"><span>Total de cadastros</span><strong id="kpi-totalAcessos">--</strong></div>
     </div>
     <div class="grid-2">
       <div class="card">
@@ -245,7 +247,7 @@
       </div>
     </div>
     <div class="card">
-      <h3>Top 5 Modelos com Mais Acessos</h3>
+      <h3>Top Modelos com mais Cadastros</h3>
       <table class="table" id="tableAcessosTop">
         <thead><tr><th>#</th><th>Modelo</th><th>Instagram</th><th>TikTok</th><th>Direto</th><th>Total</th></tr></thead>
         <tbody></tbody>
@@ -2607,6 +2609,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="/socket.io/socket.io.js"></script>
+<script src="/js/funil.js"></script>
 <script src="admin-dashboard.js"></script>
 </body>
 </html>

@@ -116,6 +116,7 @@ async function getOrCreateStripeCustomer(dbClient, cliente_id, email) {
 const { enviarEmailValidacao, enviarEmailBoasVindasCliente, enviarEmailBoasVindasModelo, enviarEmailContratoModelos, enviarEmailNotificacaoContratoAssinado, enviarEmailVerificacao, enviarEmailOTP, enviarFaturaVIP, enviarFaturaConteudo, enviarFaturaPremium, obterOuCriarAudienceVIP, adicionarContatoAudienceVIP, enviarCampanhaVIP, enviarEmailFalhaRenovacaoVIP } = require("./email");
 const brevo = require("./brevo");
 const rateLimit = require("express-rate-limit");
+const { registrarVisita, vincularVisitas } = require("./utils/visitas");
 const compression = require('compression');
 const cookieParser = require("cookie-parser");
 const cookie = require("cookie");
@@ -9695,6 +9696,20 @@ app.post("/api/pre-registro/verificar-codigo", authLimiter, async (req, res) => 
 });
 // ──────────────────────────────────────────────────────────────────────────────
 
+// Visita anónima a um perfil (funil de conversão). Não guarda IP.
+const visitaLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
+app.post("/api/visita", visitaLimiter, async (req, res) => {
+  const { visitante, modelo_id, origem } = req.body || {};
+  await registrarVisita(db, { visitante, modeloId: modelo_id, origem });
+  res.status(204).end();
+});
+
 app.post("/api/register", authLimiter, async (req, res) => {
   try {
     const {
@@ -9932,6 +9947,8 @@ app.post("/api/register", authLimiter, async (req, res) => {
       );
 
       clienteId = clienteResult.rows[0].id;
+
+      await vincularVisitas(db, req.body.visitante, clienteId);
 
       await db.query(
         `

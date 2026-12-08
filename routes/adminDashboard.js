@@ -5,6 +5,7 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../db");
+const { funilAcessos } = require("../utils/visitas");
 const { pagosEfetivosSql } = require("../utils/pagosModelo");
 const { modeloPagaPelaAgencia, SQL_FORA_DO_SAQUE, sqlParceiraFee, sqlTotalAgencias } = require("../utils/agenciaRepresentante");
 const auth = require("../middleware/auth");
@@ -362,6 +363,19 @@ ORDER BY total DESC;
 //     res.status(500).json({ error: "Erro ao registrar origem" });
 //   }
 // });
+
+router.get("/acessos-funil", authAdmin, async (req, res) => {
+  try {
+    const mes = req.query.mes;
+    if (!mes || !/^\d{4}-\d{2}$/.test(mes)) {
+      return res.status(400).json({ error: "Parâmetro 'mes' inválido. Use YYYY-MM" });
+    }
+    res.json(await funilAcessos(db, mes));
+  } catch (err) {
+    console.error("Erro no funil de acessos:", err);
+    res.status(500).json({ error: "Erro ao carregar o funil" });
+  }
+});
 
 router.get("/acessos-origem", authAdmin, async (req, res) => {
   try {

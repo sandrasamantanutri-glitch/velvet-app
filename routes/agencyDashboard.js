@@ -15,6 +15,7 @@ const multerS3 = require('multer-s3');
 const upload = multer({ storage: multer.memoryStorage() });
 const jwt = require("jsonwebtoken");
 const { podeAlterarDadosBancarios } = require("../utils/dadosBancarios");
+const { funilAcessos } = require("../utils/visitas");
 
 const s3Privado = new AWS.S3({
   endpoint: new AWS.Endpoint(process.env.R2_ENDPOINT),
@@ -241,6 +242,7 @@ router.get("/overview", authAgencia, async (req, res) => {
         WHERE agencia_id = $1
           AND DATE_TRUNC('month', created_at AT TIME ZONE 'America/Sao_Paulo') = DATE_TRUNC('month', NOW() AT TIME ZONE 'America/Sao_Paulo')
           AND origem_trafego IS NOT NULL
+          AND origem_trafego != ''
         GROUP BY
           CASE
             WHEN LOWER(origem_trafego) LIKE '%instagram%'
@@ -319,6 +321,19 @@ router.get("/overview", authAgencia, async (req, res) => {
 });
 
 // ========== 2. TRAFEGO ==========
+
+router.get("/acessos-funil", authAgencia, async (req, res) => {
+  try {
+    const mes = req.query.mes;
+    if (!mes || !/^\d{4}-\d{2}$/.test(mes)) {
+      return res.status(400).json({ error: "Parâmetro 'mes' inválido. Use YYYY-MM" });
+    }
+    res.json(await funilAcessos(db, mes, req.agencia.id));
+  } catch (err) {
+    console.error("Erro no funil de acessos:", err);
+    res.status(500).json({ error: "Erro ao carregar o funil" });
+  }
+});
 
 router.get("/acessos-origem", authAgencia, async (req, res) => {
   try {

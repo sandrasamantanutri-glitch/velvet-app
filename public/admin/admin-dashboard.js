@@ -735,7 +735,18 @@ pageLoaders.acessos = async function () {
   $('acessosMes').onchange = carregarAcessos;
 };
 
+async function carregarFunil() {
+  const alvo = $('funilAcessos');
+  try {
+    renderFunil(alvo, await fetchJSON(`/admin/dashboard/acessos-funil?mes=${$('acessosMes').value}`));
+  } catch (err) {
+    console.error('Erro no funil:', err);
+    alvo.innerHTML = '<div class="card">Não foi possível carregar o funil.</div>';
+  }
+}
+
 async function carregarAcessos() {
+  carregarFunil();
   try {
     const mes = $('acessosMes').value;
     const data = await fetchJSON(`/admin/dashboard/acessos-origem?mes=${mes}`);

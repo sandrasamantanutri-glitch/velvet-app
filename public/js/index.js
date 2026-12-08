@@ -466,7 +466,8 @@ async function register() {
         ageConfirmed: true,
         preToken: otpPreToken,
         ref,
-        src
+        src,
+        visitante: localStorage.getItem("velvet_visitante")
       })
     });
     const data = await res.json();
