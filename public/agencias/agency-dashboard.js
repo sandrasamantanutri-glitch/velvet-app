@@ -192,10 +192,10 @@ function aplicarModoRepresentante(agencia) {
 
   cabecalho('tableTopModelos', ['#', 'Modelo', 'Vendas Brutas', `Ganhos (${pct}%)`, 'Assinantes']);
   cabecalho('tableRanking', ['Posição', 'Modelo', 'Vendas Brutas', `Ganhos do Mês (${pct}%)`, 'Última Transação']);
-  cabecalho('tableTransacoes', ['Dia da Compra', 'Vendas Brutas', `Ganhos (${pct}%)`, 'Pendentes', 'Previsto Liberar', 'Liberados']);
+  cabecalho('tableTransacoes', ['Dia da Compra', `Ganhos (${pct}%)`, 'Pendentes', 'Previsto Liberar', 'Liberados']);
 
   $('page-transacoes').querySelector('.kpi-row').innerHTML = `
-    <div class="kpi-card purple"><span>Vendas Brutas</span><strong id="tx-bruto">--</strong><small id="tx-bruto-parte" style="display:block;font-size:0.7em;opacity:0.75"></small></div>
+    <div class="kpi-card purple"><span>Vendas Totais</span><strong id="tx-total">--</strong></div>
     <div class="kpi-card green"><span>Total Liberado</span><strong id="tx-modelo-lib">--</strong></div>
     <div class="kpi-card orange"><span>Total Pendente</span><strong id="tx-pend-modelo">--</strong><small style="display:block;font-size:0.7em;opacity:0.75">das compras do período</small></div>`;
 
@@ -207,7 +207,7 @@ function aplicarModoRepresentante(agencia) {
     <table class="table" style="max-width:400px">
       <tbody>
         <tr><td>Modelos / ${escapeHtml(agencia.nome)}</td><td><strong>${pct}%</strong></td></tr>
-        <tr><td>Velvet e parceria</td><td><strong>${Number((100 - pct).toFixed(2))}%</strong></td></tr>
+        <tr><td>Velvet e Conecta</td><td><strong>${Number((100 - pct).toFixed(2))}%</strong></td></tr>
       </tbody>
     </table>`;
 
@@ -1244,8 +1244,7 @@ async function carregarTransacoes() {
     $('tx-modelo-lib').textContent   = money(t.liberado_modelo);
     if (representa) {
       $('tx-pend-modelo').textContent = money(t.pendente_compras);
-      $('tx-bruto').textContent       = money(t.bruto_compras);
-      $('tx-bruto-parte').textContent = 'sua parte: ' + money(t.modelo_compras);
+      $('tx-total').textContent       = money(t.modelo_compras);
     } else {
       $('tx-agencia-lib').textContent  = money(t.liberado_agencia);
       $('tx-pend-modelo').textContent  = money(t.pendente_modelo);
@@ -1306,13 +1305,14 @@ async function carregarTransacoes() {
       const rowStyle = isPrev ? ' style="background:rgba(139,92,246,.04)"' : '';
       return `<tr${rowStyle}>
         <td>${diaCell}</td>
-        <td>${money(representa ? r.vendas_brutas : r.ganhos_modelo)}</td>
-        <td>${money(representa ? Number(r.ganhos_modelo || 0) + Number(r.pendente_modelo || 0) : r.ganhos_agencia)}</td>
+        ${representa
+          ? `<td>${money(Number(r.ganhos_modelo || 0) + Number(r.pendente_modelo || 0))}</td>`
+          : `<td>${money(r.ganhos_modelo)}</td><td>${money(r.ganhos_agencia)}</td>`}
         <td>${renderPendentes(r)}</td>
         <td>${renderPrevisao(r)}</td>
         <td>${renderDesbloqueados(r)}</td>
       </tr>`;
-    }).join('') || `<tr><td colspan="6" style="text-align:center;opacity:0.5">Sem transações</td></tr>`;
+    }).join('') || `<tr><td colspan="${representa ? 5 : 6}" style="text-align:center;opacity:0.5">Sem transações</td></tr>`;
 
     _txTotalPages = data.totalPages || 1;
     renderTxPagination();
