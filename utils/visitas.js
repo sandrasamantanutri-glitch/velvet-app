@@ -63,7 +63,10 @@ function intervaloDoMes(mes) {
   return [`${mes}-01`, `${proximo}-01`];
 }
 
-const zerado = () => ({ visitantes: 0, visitantes_cadastrados: 0, cadastros: 0, vips: 0 });
+const zerado = () => ({
+  visitantes: 0, visitantes_cadastrados: 0, visitantes_vip: 0, // funil dos visitantes
+  cadastros: 0, vips: 0                                        // todos os cadastros do mês
+});
 
 function somar(destino, linha) {
   for (const campo of Object.keys(zerado())) destino[campo] += Number(linha[campo] || 0);
@@ -78,16 +81,27 @@ async function funilAcessos(db, mes, agenciaId = null) {
     filtroAgencia = "AND m.agencia_id = $3";
   }
 
-  // Visitantes: cada pessoa conta uma vez por perfil no mês, na primeira origem
+  // Visitantes: cada pessoa conta uma vez por perfil no mês, na primeira origem.
+  // Dos mesmos visitantes: quantos se cadastraram e quantos pagaram o VIP daquele perfil.
   let visitas = [];
+  let desde = null;
   let medindo = true;
   try {
     const res = await db.query(
       `
       SELECT v.modelo_id, v.nome, ${sqlCanal("v.origem")} AS canal,
              COUNT(*)::int            AS visitantes,
-             COUNT(v.cliente_id)::int AS visitantes_cadastrados
+             COUNT(v.cliente_id)::int AS visitantes_cadastrados,
+             COUNT(*) FILTER (WHERE v.vip)::int AS visitantes_vip
       FROM (
+       SELECT u.*, EXISTS (
+         SELECT 1 FROM transacoes_agency t
+          WHERE t.cliente_id = u.cliente_id
+            AND t.modelo_id = u.modelo_id
+            AND t.tipo = 'assinatura'
+            AND t.status = 'pago'
+       ) AS vip
+       FROM (
         SELECT pv.visitante_id, pv.modelo_id,
                COALESCE(m.nome_exibicao, m.nome)               AS nome,
                (ARRAY_AGG(pv.origem ORDER BY pv.created_at))[1] AS origem,
@@ -96,12 +110,16 @@ async function funilAcessos(db, mes, agenciaId = null) {
         JOIN modelos m ON m.id = pv.modelo_id
         WHERE pv.dia >= $1 AND pv.dia < $2 ${filtroAgencia}
         GROUP BY pv.visitante_id, pv.modelo_id, COALESCE(m.nome_exibicao, m.nome)
+       ) u
       ) v
       GROUP BY v.modelo_id, v.nome, canal
       `,
       params
     );
     visitas = res.rows;
+
+    const inicioContagem = await db.query("SELECT TO_CHAR(MIN(dia), 'DD/MM/YYYY') AS desde FROM perfil_visitas");
+    desde = inicioContagem.rows[0]?.desde || null;
   } catch (err) {
     if (err.code !== TABELA_INEXISTENTE) throw err;
     medindo = false;
@@ -153,11 +171,10 @@ async function funilAcessos(db, mes, agenciaId = null) {
 
   return {
     medindo,
+    desde,
     total,
     canais: [...porCanal.values()],
-    modelos: [...porModelo.values()].sort(
-      (a, b) => b.vips - a.vips || b.cadastros - a.cadastros || b.visitantes - a.visitantes
-    )
+    modelos: [...porModelo.values()]
   };
 }
 
