@@ -1317,6 +1317,10 @@ async function carregarTransacoes() {
       $('tx-pend-agencia').textContent = money(t.pendente_agencia);
     }
 
+    const hintLibM = $('tx-lib-modelo-hint'), hintLibA = $('tx-lib-agencia-hint');
+    const txtLib = mes ? 'liberado neste mês (inclui compras de meses anteriores)' : '';
+    if (hintLibM) hintLibM.textContent = txtLib;
+    if (hintLibA) hintLibA.textContent = txtLib;
     const hintMod  = $('tx-pend-modelo-hint');
     const hintAgen = $('tx-pend-agencia-hint');
     if (hintMod)  hintMod.textContent  = mes ? 'c/ previsão p/ liberar neste mês' : 'stripe pendente (acumulado)';
@@ -1325,6 +1329,8 @@ async function carregarTransacoes() {
     const fmtDia = d => { const s = String(d||'').substring(0,10); const [y,mo,dd]=s.split('-'); return dd&&mo&&y?`${dd}/${mo}/${y}`:''; };
     const fmtHora = d => new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
     const fmtDiaSP = d => new Date(d).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+    // data de liberação: mesma referência (dia UTC) usada nos cards e no painel da modelo
+    const fmtDiaLib = d => new Date(d).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
 
     // Lista transação a transação (como no painel da modelo)
     const lp = new URLSearchParams({ page: _txPage });
@@ -1347,10 +1353,10 @@ async function carregarTransacoes() {
       const lib = r.gateway !== 'stripe' || (r.disponivel_em && new Date(r.disponivel_em) <= new Date());
       if (lib) {
         return r.gateway === 'stripe'
-          ? `<span style="color:#16a34a;font-weight:600">✓ Liberado em ${fmtDiaSP(r.disponivel_em)}</span>`
+          ? `<span style="color:#16a34a;font-weight:600">✓ Liberado em ${fmtDiaLib(r.disponivel_em)}</span>`
           : '<span style="color:#16a34a;font-weight:600">✓ Liberado</span>';
       }
-      const dt = r.disponivel_em ? fmtDiaSP(r.disponivel_em) : (() => {
+      const dt = r.disponivel_em ? fmtDiaLib(r.disponivel_em) : (() => {
         const d = new Date(r.created_at); d.setUTCDate(d.getUTCDate() + 30); return fmtDiaSP(d) + ' (estimada)';
       })();
       return `<span style="color:#f59e0b;font-weight:600">◷ Libera ${dt}</span>`;
@@ -1933,7 +1939,7 @@ async function carregarOfertasAgency() {
         <td>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:nowrap;white-space:nowrap">
             ${o.ativa ? `<button class="btn btn-primary" style="min-width:90px;padding:8px 14px" onclick="encerrarOfertaAgency(${o.id})">Encerrar</button>` : ''}
-            <button class="btn btn-ghost" style="min-width:90px;padding:8px 14px;color:#dc2626;border:1px solid #fecaca" onclick="excluirOfertaAgency(${o.id})">Excluir</button>
+            <button class="btn btn-ghost" style="min-width:90px;padding:8px 14px;color:#fff" onclick="excluirOfertaAgency(${o.id})">Excluir</button>
           </div>
         </td>
       </tr>
