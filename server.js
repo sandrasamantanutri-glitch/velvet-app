@@ -19,6 +19,7 @@ const db = require("./db");
 const { registrarLog } = require("./utils/securityLog");
 const { criarNotificacaoAdmin } = require("./utils/notificacoesAdmin");
 const { pagosEfetivosSql } = require("./utils/pagosModelo");
+const { modeloPagaPelaAgencia, SQL_FORA_DO_SAQUE } = require("./utils/agenciaRepresentante");
 const { marcarChargebackNaTransacao } = require("./utils/chargebackTransacao");
 const { obterPagamentoDaInvoice } = require("./utils/stripeInvoice");
 const { marcarVistoSeLiberado } = require("./utils/conteudoVisto");
@@ -7182,6 +7183,10 @@ app.post("/api/modelo/sacar", authModelo, async (req, res) => {
       return res.status(400).json({ erro: "Valor mínimo para saque é R$ 100,00" });
     }
 
+    if (await modeloPagaPelaAgencia(db, mid)) {
+      return res.status(403).json({ erro: "Os seus pagamentos são feitos pela sua agência. O saque pela Velvet não está disponível." });
+    }
+
     // Verificar dados bancários aprovados
     const bancRes = await db.query(
       `SELECT * FROM modelo_dados_bancarios WHERE modelo_id=$1 AND status='aprovado' LIMIT 1`,
@@ -7226,7 +7231,7 @@ app.post("/api/modelo/sacar", authModelo, async (req, res) => {
         SELECT COALESCE(SUM(valor_modelo) FILTER (
           WHERE gateway IS DISTINCT FROM 'stripe' OR (disponivel_em IS NOT NULL AND disponivel_em <= NOW())
         ), 0) AS ganhos_disponiveis
-        FROM transacoes_agency WHERE modelo_id=$1 AND status='pago'
+        FROM transacoes_agency WHERE modelo_id=$1 AND status='pago' AND ${SQL_FORA_DO_SAQUE}
       `, [mid]),
       db.query(`
         SELECT ${pagosEfetivosSql('$1')} AS pagos

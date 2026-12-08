@@ -6,6 +6,7 @@ const express = require("express");
 const router = express.Router();
 const db = require("../db");
 const { pagosEfetivosSql } = require("../utils/pagosModelo");
+const { modeloPagaPelaAgencia, SQL_FORA_DO_SAQUE, sqlParceiraFee, sqlTotalAgencias } = require("../utils/agenciaRepresentante");
 const auth = require("../middleware/auth");
 const authAdmin = require("../middleware/authAdmin");
 const bcrypt = require("bcrypt");
@@ -2411,7 +2412,7 @@ router.post("/fechamento", async (req, res) => {
         COALESCE(SUM(CASE WHEN tipo != 'assinatura' THEN valor_bruto ELSE 0 END), 0) AS total_midias
       FROM (
         -- PIX: compras do mês (liberadas na hora)
-        SELECT valor_bruto, taxa_gateway, agency_fee, velvet_fee, valor_modelo, tipo
+        SELECT valor_bruto, taxa_gateway, ${sqlTotalAgencias('transacoes_agency')} AS agency_fee, velvet_fee, valor_modelo, tipo
         FROM transacoes_agency
         WHERE status = 'pago'
           AND gateway IS DISTINCT FROM 'stripe'
@@ -2421,7 +2422,7 @@ router.post("/fechamento", async (req, res) => {
         UNION ALL
 
         -- Stripe: liberações que caíram neste mês (qualquer mês de compra)
-        SELECT valor_bruto, taxa_gateway, agency_fee, velvet_fee, valor_modelo, tipo
+        SELECT valor_bruto, taxa_gateway, ${sqlTotalAgencias('transacoes_agency')} AS agency_fee, velvet_fee, valor_modelo, tipo
         FROM transacoes_agency
         WHERE status = 'pago'
           AND gateway = 'stripe'
@@ -2620,7 +2621,7 @@ router.post("/fechamento/:id/recalcular", async (req, res) => {
         COALESCE(SUM(CASE WHEN tipo = 'assinatura' THEN valor_bruto ELSE 0 END), 0) AS total_assinaturas,
         COALESCE(SUM(CASE WHEN tipo != 'assinatura' THEN valor_bruto ELSE 0 END), 0) AS total_midias
       FROM (
-        SELECT valor_bruto, taxa_gateway, agency_fee, velvet_fee, valor_modelo, tipo
+        SELECT valor_bruto, taxa_gateway, ${sqlTotalAgencias('transacoes_agency')} AS agency_fee, velvet_fee, valor_modelo, tipo
         FROM transacoes_agency
         WHERE status = 'pago'
           AND gateway IS DISTINCT FROM 'stripe'
@@ -2629,7 +2630,7 @@ router.post("/fechamento/:id/recalcular", async (req, res) => {
 
         UNION ALL
 
-        SELECT valor_bruto, taxa_gateway, agency_fee, velvet_fee, valor_modelo, tipo
+        SELECT valor_bruto, taxa_gateway, ${sqlTotalAgencias('transacoes_agency')} AS agency_fee, velvet_fee, valor_modelo, tipo
         FROM transacoes_agency
         WHERE status = 'pago'
           AND gateway = 'stripe'
@@ -3460,7 +3461,7 @@ router.get("/transacoes-agency", async (req, res) => {
         COALESCE(SUM(t.valor_bruto),  0) AS bruto,
         COALESCE(SUM(t.valor_modelo), 0) AS modelo,
         COALESCE(SUM(t.velvet_fee),   0) AS velvet,
-        COALESCE(SUM(t.agency_fee),   0) AS agency,
+        COALESCE(SUM(${sqlTotalAgencias('t')}),   0) AS agency,
         COALESCE(SUM(t.taxa_gateway), 0) AS gateway
       FROM transacoes_agency t
       INNER JOIN modelos m ON m.id = t.modelo_id
@@ -3507,7 +3508,7 @@ router.get("/transacoes-agency", async (req, res) => {
         COALESCE(SUM(t.valor_bruto),  0) AS total_bruto,
         COALESCE(SUM(t.valor_modelo), 0) AS total_modelo,
         COALESCE(SUM(t.velvet_fee),   0) AS total_velvet,
-        COALESCE(SUM(t.agency_fee),   0) AS total_agencia,
+        COALESCE(SUM(${sqlTotalAgencias('t')}),   0) AS total_agencia,
         COALESCE(SUM(t.taxa_gateway), 0) AS total_gateway
       FROM transacoes_agency t
       INNER JOIN modelos m ON m.id = t.modelo_id
@@ -3582,9 +3583,9 @@ router.get("/transacoes-agency-cartao", async (req, res) => {
         COALESCE(SUM(CASE WHEN t.status = 'pago'                                                                                              THEN t.taxa_gateway ELSE 0 END), 0) AS total_gateway,
         COALESCE(SUM(CASE WHEN t.status = 'pago' AND (t.disponivel_em > NOW() OR (t.disponivel_em IS NULL AND t.gateway = 'stripe')) THEN t.taxa_gateway ELSE 0 END), 0) AS pendente_gateway,
         COALESCE(SUM(CASE WHEN t.status = 'pago' AND t.disponivel_em IS NOT NULL AND t.disponivel_em <= NOW() THEN t.taxa_gateway ELSE 0 END), 0) AS liberado_gateway,
-        COALESCE(SUM(CASE WHEN t.status = 'pago'                                                                                              THEN t.agency_fee   ELSE 0 END), 0) AS total_agency,
-        COALESCE(SUM(CASE WHEN t.status = 'pago' AND (t.disponivel_em > NOW() OR (t.disponivel_em IS NULL AND t.gateway = 'stripe')) THEN t.agency_fee   ELSE 0 END), 0) AS pendente_agency,
-        COALESCE(SUM(CASE WHEN t.status = 'pago' AND t.disponivel_em IS NOT NULL AND t.disponivel_em <= NOW() THEN t.agency_fee   ELSE 0 END), 0) AS liberado_agency,
+        COALESCE(SUM(CASE WHEN t.status = 'pago'                                                                                              THEN ${sqlTotalAgencias('t')} ELSE 0 END), 0) AS total_agency,
+        COALESCE(SUM(CASE WHEN t.status = 'pago' AND (t.disponivel_em > NOW() OR (t.disponivel_em IS NULL AND t.gateway = 'stripe')) THEN ${sqlTotalAgencias('t')} ELSE 0 END), 0) AS pendente_agency,
+        COALESCE(SUM(CASE WHEN t.status = 'pago' AND t.disponivel_em IS NOT NULL AND t.disponivel_em <= NOW() THEN ${sqlTotalAgencias('t')} ELSE 0 END), 0) AS liberado_agency,
         TO_CHAR(MIN(CASE WHEN t.status = 'pago' AND t.disponivel_em IS NOT NULL AND t.disponivel_em > NOW()
           THEN DATE(t.disponivel_em AT TIME ZONE 'UTC') END), 'YYYY-MM-DD') AS proxima_liberacao
       FROM transacoes_agency t
@@ -3692,7 +3693,7 @@ router.get("/ganhos-conciliacao", async (req, res) => {
         COALESCE(SUM(t.valor_bruto),  0) AS bruto,
         COALESCE(SUM(t.valor_modelo), 0) AS modelo,
         COALESCE(SUM(t.velvet_fee),   0) AS velvet,
-        COALESCE(SUM(t.agency_fee),   0) AS agency,
+        COALESCE(SUM(${sqlTotalAgencias('t')}),   0) AS agency,
         COALESCE(SUM(t.taxa_gateway), 0) AS gateway
       FROM transacoes_agency t ${BASE_JOIN}
       WHERE ${BASE_COND}${modF}
@@ -3842,7 +3843,7 @@ router.get("/ganhos-conciliacao", async (req, res) => {
           COALESCE(SUM(t.valor_bruto),  0) AS bruto,
           COALESCE(SUM(t.valor_modelo), 0) AS modelo,
           COALESCE(SUM(t.velvet_fee),   0) AS velvet,
-          COALESCE(SUM(t.agency_fee),   0) AS agency,
+          COALESCE(SUM(${sqlTotalAgencias('t')}),   0) AS agency,
           COALESCE(SUM(t.taxa_gateway), 0) AS gateway
         FROM transacoes_agency t ${BASE_JOIN}
         WHERE ${BASE_COND}${modF}
@@ -4322,6 +4323,9 @@ router.post("/modelo-pagamentos", authAdmin, upload.single("recibo"), async (req
     }
 
     const modeloIdNum = Number(modelo_id);
+    if (await modeloPagaPelaAgencia(db, modeloIdNum)) {
+      return res.status(403).json({ erro: "Esta modelo é paga pela agência dela. Registre o pagamento para a agência." });
+    }
     const midias = Number(total_midias || 0);
     const assinaturas = Number(total_assinaturas || 0);
     let total = Number(total_geral || 0);
@@ -5476,46 +5480,65 @@ router.get("/ganhos-agencias", async (req, res) => {
     const firstDay = `${ano}-${String(mes).padStart(2,'0')}-01`;
     const lastDay  = `${ano}-${String(mes).padStart(2,'0')}-${new Date(ano, mes, 0).getDate()}`;
 
+    // Ganho próprio: fatia da agência (+ a parte das modelos, quando a agência as representa).
+    // Parceria: percentual sobre vendas de outra agência, gravado em cada venda.
     const { rows } = await db.query(`
+      WITH vendas AS (
+        SELECT
+          t.modelo_id,
+          t.agency_fee,
+          t.valor_modelo,
+          COALESCE((to_jsonb(t)->>'pago_pela_agencia')::boolean, false) AS pago_pela_agencia,
+          (to_jsonb(t)->>'agencia_parceira_id')::int AS parceira_id,
+          ${sqlParceiraFee('t')} AS parceira_fee
+        FROM transacoes_agency t
+        WHERE t.status = 'pago' AND (
+          (t.gateway IS DISTINCT FROM 'stripe'
+            AND EXTRACT(YEAR  FROM t.created_at AT TIME ZONE 'America/Sao_Paulo') = $2
+            AND EXTRACT(MONTH FROM t.created_at AT TIME ZONE 'America/Sao_Paulo') = $1)
+          OR
+          (t.gateway = 'stripe'
+            AND t.disponivel_em IS NOT NULL AND t.disponivel_em <= NOW()
+            AND DATE(t.disponivel_em AT TIME ZONE 'America/Sao_Paulo') >= $3::date
+            AND DATE(t.disponivel_em AT TIME ZONE 'America/Sao_Paulo') <= $4::date)
+        )
+      )
       SELECT
         a.id AS agencia_id,
         a.nome AS agencia_nome,
+        COALESCE((to_jsonb(a)->>'representa_modelos')::boolean, false) AS representa_modelos,
         COALESCE((
-          SELECT SUM(t.agency_fee)
-          FROM transacoes_agency t
-          JOIN modelos m ON m.id = t.modelo_id
-          WHERE m.agencia_id = a.id AND t.status = 'pago'
-            AND t.gateway IS DISTINCT FROM 'stripe'
-            AND EXTRACT(YEAR  FROM t.created_at AT TIME ZONE 'America/Sao_Paulo') = $2
-            AND EXTRACT(MONTH FROM t.created_at AT TIME ZONE 'America/Sao_Paulo') = $1
-        ), 0) +
-        COALESCE((
-          SELECT SUM(t.agency_fee)
-          FROM transacoes_agency t
-          JOIN modelos m ON m.id = t.modelo_id
-          WHERE m.agencia_id = a.id AND t.status = 'pago'
-            AND t.gateway = 'stripe'
-            AND t.disponivel_em IS NOT NULL AND t.disponivel_em <= NOW()
-            AND DATE(t.disponivel_em AT TIME ZONE 'America/Sao_Paulo') >= $3::date
-            AND DATE(t.disponivel_em AT TIME ZONE 'America/Sao_Paulo') <= $4::date
-        ), 0) AS ganho_mes,
+          SELECT SUM(v.agency_fee + CASE
+                   WHEN v.pago_pela_agencia AND COALESCE((to_jsonb(a)->>'representa_modelos')::boolean, false)
+                   THEN v.valor_modelo ELSE 0 END)
+          FROM vendas v
+          JOIN modelos m ON m.id = v.modelo_id
+          WHERE m.agencia_id = a.id
+        ), 0) AS ganho_proprio,
+        COALESCE((SELECT SUM(v.parceira_fee) FROM vendas v WHERE v.parceira_id = a.id), 0) AS ganho_parceria,
         COALESCE((
           SELECT SUM(p.valor)
           FROM pagamentos_agencias p
           WHERE p.agencia_id = a.id AND p.mes = $1 AND p.ano = $2
         ), 0) AS pago_mes
       FROM agencias a
-      GROUP BY a.id, a.nome
-      ORDER BY ganho_mes DESC
     `, [mes, ano, firstDay, lastDay]);
 
-    res.json(rows.map(r => ({
-      agencia_id: r.agencia_id,
-      agencia_nome: r.agencia_nome,
-      ganho_mes: parseFloat(r.ganho_mes),
-      pago_mes: parseFloat(r.pago_mes),
-      saldo: parseFloat(r.ganho_mes) - parseFloat(r.pago_mes),
-    })));
+    res.json(rows.map(r => {
+      const ganho_proprio = parseFloat(r.ganho_proprio);
+      const ganho_parceria = parseFloat(r.ganho_parceria);
+      const ganho_mes = ganho_proprio + ganho_parceria;
+      return {
+        agencia_id: r.agencia_id,
+        agencia_nome: r.agencia_nome,
+        representa_modelos: r.representa_modelos,
+        ganho_proprio,
+        ganho_parceria,
+        ganho_mes,
+        pago_mes: parseFloat(r.pago_mes),
+        saldo: ganho_mes - parseFloat(r.pago_mes),
+      };
+    }).sort((a, b) => b.ganho_mes - a.ganho_mes));
   } catch (err) {
     console.error("Erro ganhos-agencias:", err);
     res.status(500).json({ erro: "Erro interno" });
@@ -7175,6 +7198,9 @@ router.post("/saques/registrar", authAdmin, async (req, res) => {
     }
     if (!modelo_id) return res.status(400).json({ erro: 'Selecione a modelo' });
     if (!valorNum || valorNum <= 0) return res.status(400).json({ erro: 'Valor inválido' });
+    if (await modeloPagaPelaAgencia(db, modelo_id)) {
+      return res.status(403).json({ erro: 'Esta modelo é paga pela agência dela. Saque pela Velvet bloqueado.' });
+    }
 
     const bancRes = await db.query(
       `SELECT * FROM modelo_dados_bancarios WHERE modelo_id=$1 AND status='aprovado' LIMIT 1`, [modelo_id]
@@ -7190,7 +7216,7 @@ router.post("/saques/registrar", authAdmin, async (req, res) => {
         SELECT COALESCE(SUM(valor_modelo) FILTER (
           WHERE gateway IS DISTINCT FROM 'stripe' OR (disponivel_em IS NOT NULL AND disponivel_em <= NOW())
         ), 0) AS ganhos_disponiveis
-        FROM transacoes_agency WHERE modelo_id=$1 AND status='pago'
+        FROM transacoes_agency WHERE modelo_id=$1 AND status='pago' AND ${SQL_FORA_DO_SAQUE}
       `, [modelo_id]),
       db.query(`SELECT ${pagosEfetivosSql('$1')} AS pagos`, [modelo_id]),
       db.query(`
