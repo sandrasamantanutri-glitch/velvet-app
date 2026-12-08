@@ -176,7 +176,7 @@ async function carregarAgencia() {
   return data;
 }
 
-// Agência que representa as modelos: vê um único ganho (a parte das modelos) e as vendas brutas.
+// Agência que representa as modelos: vê um único ganho (a parte das modelos).
 // As demais agências continuam com as telas de sempre.
 function aplicarModoRepresentante(agencia) {
   const pct = Number((Number(agencia.percentual_modelo || 0) * 100).toFixed(2));
@@ -190,8 +190,8 @@ function aplicarModoRepresentante(agencia) {
     </div>`;
   };
 
-  cabecalho('tableTopModelos', ['#', 'Modelo', 'Vendas Brutas', `Ganhos (${pct}%)`, 'Assinantes']);
-  cabecalho('tableRanking', ['Posição', 'Modelo', 'Vendas Brutas', `Ganhos do Mês (${pct}%)`, 'Última Transação']);
+  cabecalho('tableTopModelos', ['#', 'Modelo', `Ganhos (${pct}%)`, 'Assinantes']);
+  cabecalho('tableRanking', ['Posição', 'Modelo', `Ganhos do Mês (${pct}%)`, 'Última Transação']);
   cabecalho('tableTransacoes', ['Dia da Compra', `Ganhos (${pct}%)`, 'Pendentes', 'Previsto Liberar', 'Liberados']);
 
   $('page-transacoes').querySelector('.kpi-row').innerHTML = `
@@ -243,6 +243,8 @@ const pageTitles = {
   bancarios: 'Dados Bancários',
   modelos: 'Modelos',
   ranking: 'Ranking',
+  transacoes: 'Transações',
+  'formularios-chat': 'Formulários Chat',
   'pagamentos-agencia': 'Pagamentos',
   ofertas: 'Ofertas',
   assinaturas: 'Assinaturas',
@@ -351,13 +353,6 @@ pageLoaders.overview = async function () {
     $('kpi-fatd').textContent = money(Number(data.faturamento_dia ?? 0));
     $('kpi-fatm').textContent = money(Number(data.faturamento_mes ?? 0));
 
-    if (representa) {
-      [['kpi-fatd-pendente', data.bruto_dia], ['kpi-fatm-pendente', data.bruto_mes]].forEach(([id, valor]) => {
-        $(id).textContent = 'Vendas brutas: ' + money(valor);
-        $(id).style.display = 'block';
-      });
-    }
-
     // Chart faturamento últimos 12 meses
     if (chartFat) {
       chartFat.destroy();
@@ -420,10 +415,10 @@ pageLoaders.overview = async function () {
     tbody.innerHTML = (data.top_modelos || []).map((m, i) => `<tr>
       <td>${i + 1}</td>
       <td>${m.nome || 'Modelo #' + m.modelo_id}</td>
-      <td>${money(representa ? m.vendas_brutas : m.ganhos_modelo)}</td>
+      ${representa ? '' : `<td>${money(m.ganhos_modelo)}</td>`}
       <td>${money(representa ? m.ganhos_modelo : m.ganhos_agencia)}</td>
       <td>${Number(m.assinantes || 0)}</td>
-    </tr>`).join('') || emptyRow(5);
+    </tr>`).join('') || emptyRow(representa ? 4 : 5);
 
   } catch (err) {
     console.error('Erro overview:', err);
@@ -986,11 +981,11 @@ async function carregarRanking() {
       <tr>
         <td><strong>${i + 1}</strong></td>
         <td>${r.nome || 'Modelo #' + r.modelo_id}</td>
-        <td>${money(representa ? r.vendas_brutas : r.ganhos_total)}</td>
+        ${representa ? '' : `<td>${money(r.ganhos_total)}</td>`}
         <td>${money(representa ? r.ganhos_total : r.ganhos_agencia)}</td>
         <td>${fmtDateTime(r.atualizado_em)}</td>
       </tr>
-    `).join('') || emptyRow(5);
+    `).join('') || emptyRow(representa ? 4 : 5);
 
     const top10 = (data || []).slice(0, 10);
 
