@@ -15,7 +15,7 @@
   if (modoSuporte) {
     document.addEventListener("DOMContentLoaded", () => {
       const b = document.createElement("div");
-      b.textContent = "Modo suporte (admin) — sessão de 1h";
+      b.textContent = "Modo suporte — sessão de 1h";
       b.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:9999;background:#f59e0b;color:#000;text-align:center;font:600 13px sans-serif;padding:4px";
       document.body.appendChild(b);
     });
@@ -247,8 +247,11 @@ function aplicarModoRepresentante(agencia) {
 }
 
 // Menu "Parceria <nome>": só aparece para a agência que é parceira de outra
+let _parcerias = [];
+
 function mostrarParceria(parcerias) {
   const titulo = 'Parceria ' + parcerias.map(p => p.nome).join(' / ');
+  _parcerias = parcerias;
   $('navParceria').style.display = '';
   $('navParceria').querySelector('span').textContent = titulo;
   pageTitles.parceria = titulo;
@@ -1404,7 +1407,18 @@ function renderTxPagination() {
 
 // ---------- PARCERIA ----------
 
+async function acederModoSuporte(id) {
+  if (!confirm('Entrar no painel desta agência em modo suporte? O acesso fica registrado e dura 1 hora.')) return;
+  try {
+    const data = await postJSON(`/agency/dashboard/parceria/${id}/suporte`, {});
+    // token vai no fragmento (#), que não é enviado ao servidor
+    window.open('/agencias/agency-dashboard.html#imp=' + encodeURIComponent(data.token), '_blank');
+  } catch (e) { toast('Erro: ' + e.message, 'error'); }
+}
+
 pageLoaders.parceria = async function () {
+  $('parceriaSuporte').innerHTML = _parcerias.map(p => `
+    <button class="btn btn-primary" onclick="acederModoSuporte(${p.id})">Aceder DashBoard modo suporte${_parcerias.length > 1 ? ' — ' + escapeHtml(p.nome) : ''}</button>`).join('');
   const select = $('parceriaMes');
   if (!select.options.length) populateMonthSelect(select);
   select.onchange = carregarParceria;

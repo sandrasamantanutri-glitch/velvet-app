@@ -70,6 +70,16 @@ const uploadPrivado = multer({
 // All routes require agency auth
 router.use(auth, authAgencia);
 
+// Sessão de suporte aberta por uma agência parceira: só consulta e operação normal;
+// senha e dados bancários da agência ficam bloqueados.
+router.use((req, res, next) => {
+  if (req.user?.imp_parceira && req.method !== "GET" &&
+      /^\/(agency\/reset-password|dados-bancarios)/.test(req.path)) {
+    return res.status(403).json({ erro: "Não permitido no modo suporte" });
+  }
+  next();
+});
+
 // ========== HELPERS ==========
 
 function parseMes(mesStr) {
@@ -115,7 +125,7 @@ router.get("/name-agency", authAgencia, async (req, res) => {
 
     // Agências das quais esta é parceira (vazio para quem não tem parceria)
     const { rows: parcerias } = await db.query(
-      `SELECT a.nome, (to_jsonb(a)->>'percentual_parceira')::numeric AS percentual
+      `SELECT a.id, a.nome, (to_jsonb(a)->>'percentual_parceira')::numeric AS percentual
          FROM agencias a
         WHERE (to_jsonb(a)->>'agencia_parceira_id')::int = $1
         ORDER BY a.nome`,
@@ -2645,6 +2655,52 @@ router.get("/transacoes-lista", authAgencia, async (req, res) => {
     res.json({ rows, totalPages: Math.ceil(Number(countQ.rows[0].count || 0) / limit), page });
   } catch (err) {
     console.error("Erro transacoes-lista agencia:", err);
+    res.status(500).json({ erro: "Erro interno" });
+  }
+});
+
+// Parceira (ex.: CONECTA) entra no painel da agência da parceria (ex.: AGE) em modo suporte.
+// Token de 1h, com registro de auditoria; só vale para agências das quais esta é parceira.
+router.post("/parceria/:id/suporte", authAgencia, async (req, res) => {
+  try {
+    const alvoId = Number(req.params.id);
+    if (!alvoId) return res.status(400).json({ erro: "ID inválido" });
+
+    const { rows } = await db.query(
+      `SELECT a.id, a.email, a.nome FROM agencias a
+        WHERE a.id = $1 AND (to_jsonb(a)->>'agencia_parceira_id')::int = $2`,
+      [alvoId, req.agencia.id]
+    );
+    if (!rows.length) return res.status(403).json({ erro: "Sem parceria com esta agência" });
+    const ag = rows[0];
+
+    let tv = 0;
+    try {
+      const r = await db.query("SELECT token_version FROM agencias WHERE id = $1", [alvoId]);
+      tv = r.rows[0]?.token_version ?? 0;
+    } catch (_) { /* migration pendente */ }
+
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS agencia_acessos_parceira (
+        id SERIAL PRIMARY KEY,
+        parceira_id INTEGER NOT NULL,
+        agencia_id INTEGER NOT NULL,
+        ip TEXT,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      )`);
+    await db.query(
+      "INSERT INTO agencia_acessos_parceira (parceira_id, agencia_id, ip) VALUES ($1, $2, $3)",
+      [req.agencia.id, alvoId, req.ip]
+    );
+
+    const token = jwt.sign(
+      { id: ag.id, email: ag.email, role: "agencia", tv, imp_parceira: req.agencia.id },
+      process.env.JWT_SECRET,
+      { expiresIn: "1h" }
+    );
+    res.json({ token });
+  } catch (err) {
+    console.error("Erro suporte parceria:", err);
     res.status(500).json({ erro: "Erro interno" });
   }
 });

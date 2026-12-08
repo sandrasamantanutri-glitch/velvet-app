@@ -1891,8 +1891,10 @@ async function carregarRisco(page) {
         <td>${r.criado_em ? fmtDateTime(r.criado_em) : '—'}</td>
         <td>${r.admin || '—'}</td>
         <td>
+          <div class="acoes-linha">
           <button class="btn btn-sm btn-primary" onclick="editarRisco(${r.cliente_id})">Editar</button>
           <button class="btn btn-sm btn-danger" onclick="excluirRisco(${r.cliente_id})">Excluir</button>
+        </div>
         </td>
       </tr>
     `).join('') || emptyRow(10);
@@ -2095,8 +2097,10 @@ async function carregarBloqueados(page) {
         <td>${fmtDateTime ? fmtDateTime(r.desativado_em) : (r.desativado_em || '—')}</td>
         <td>${r.admin || '—'}</td>
         <td>
+          <div class="acoes-linha">
           <button class="btn btn-sm btn-primary" onclick="editarBloqueado(${r.cliente_id})">Editar</button>
           <button class="btn btn-sm btn-danger" onclick="excluirBloqueado(${r.cliente_id})">Excluir</button>
+        </div>
         </td>
       </tr>
     `).join('') || emptyRow(12);

@@ -1947,15 +1947,7 @@ router.get("/verificacoes/modelos", auth, authAdmin, async (req, res) => {
         mv.verificado_em
       FROM modelos_verificacao mv
       JOIN modelos m ON m.id = mv.modelo_id
-      ORDER BY
-        CASE
-          WHEN mv.status = 'pendente' THEN 0
-          WHEN mv.status = 'em_analise' THEN 1
-          WHEN mv.status = 'rejeitado' THEN 2
-          WHEN mv.status = 'aprovado' THEN 3
-          ELSE 4
-        END,
-        mv.criado_em DESC
+      ORDER BY (mv.status = 'rejeitado') ASC, mv.criado_em DESC
       LIMIT $1 OFFSET $2
     `, [limit, offset]);
 

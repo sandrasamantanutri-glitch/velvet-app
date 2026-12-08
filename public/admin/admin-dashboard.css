@@ -1638,3 +1638,7 @@ canvas {
     border-color: #ccc;
   }
 }
+
+/* Ações lado a lado, mesmo tamanho */
+.acoes-linha{display:flex;gap:6px;align-items:center;white-space:nowrap;}
+.acoes-linha .btn{min-width:68px;text-align:center;justify-content:center;}
