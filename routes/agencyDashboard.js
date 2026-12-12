@@ -2705,6 +2705,62 @@ router.post("/parceria/:id/suporte", authAgencia, async (req, res) => {
   }
 });
 
+// ========== LINK DE CONVITE PARA MODELOS ==========
+// A modelo que se cadastra pelo link já entra vinculada a esta agência.
+
+let _conviteColunaPronta = null;
+function garantirColunaConvite() {
+  if (!_conviteColunaPronta) {
+    _conviteColunaPronta = db.query(`
+      ALTER TABLE agencias ADD COLUMN IF NOT EXISTS codigo_convite TEXT;
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_agencias_codigo_convite
+        ON agencias(codigo_convite) WHERE codigo_convite IS NOT NULL;
+    `).catch(err => { _conviteColunaPronta = null; throw err; });
+  }
+  return _conviteColunaPronta;
+}
+
+const LINK_CONVITE_BASE = "https://www.velvet.lat/convite.html?c=";
+
+async function definirCodigoConvite(agenciaId, regenerar) {
+  await garantirColunaConvite();
+  if (!regenerar) {
+    const { rows } = await db.query("SELECT codigo_convite FROM agencias WHERE id = $1", [agenciaId]);
+    if (rows[0]?.codigo_convite) return rows[0].codigo_convite;
+  }
+  for (let i = 0; i < 5; i++) {
+    const codigo = require("crypto").randomBytes(7).toString("base64url");
+    try {
+      await db.query("UPDATE agencias SET codigo_convite = $1 WHERE id = $2", [codigo, agenciaId]);
+      return codigo;
+    } catch (err) {
+      if (err.code !== "23505") throw err; // colisão: tenta outro
+    }
+  }
+  throw new Error("Não foi possível gerar o convite");
+}
+
+router.get("/convite", authAgencia, async (req, res) => {
+  try {
+    const codigo = await definirCodigoConvite(req.agencia.id, false);
+    res.json({ codigo, link: LINK_CONVITE_BASE + codigo });
+  } catch (err) {
+    console.error("Erro convite (agência):", err);
+    res.status(500).json({ erro: "Erro interno" });
+  }
+});
+
+// Gera um link novo; o anterior deixa de funcionar
+router.post("/convite/regenerar", authAgencia, async (req, res) => {
+  try {
+    const codigo = await definirCodigoConvite(req.agencia.id, true);
+    res.json({ codigo, link: LINK_CONVITE_BASE + codigo });
+  } catch (err) {
+    console.error("Erro regenerar convite (agência):", err);
+    res.status(500).json({ erro: "Erro interno" });
+  }
+});
+
 // ========== OCORRÊNCIAS (SOMENTE CONSULTA) ==========
 // Mostra as ocorrências abertas por clientes sobre modelos desta agência.
 // Gestão (responder/fechar) é exclusiva do admin. Mostra nome, email e ID do cliente (sem anexos).

@@ -938,6 +938,7 @@ let modelosSearchTimeout;
 
 pageLoaders.modelos = function () {
   carregarModelos(1);
+  carregarConvite();
   $('modelosBusca').oninput = () => {
     clearTimeout(modelosSearchTimeout);
     modelosSearchTimeout = setTimeout(() => carregarModelos(1), 400);
@@ -1460,6 +1461,30 @@ async function carregarParceria() {
     console.error('Erro parceria:', err);
     toast('Erro ao carregar a parceria', 'error');
   }
+}
+
+// ---------- LINK DE CONVITE ----------
+
+async function carregarConvite() {
+  try {
+    const d = await fetchJSON('/agency/dashboard/convite');
+    $('conviteLink').value = d.link;
+  } catch (e) { $('conviteLink').value = 'Erro ao carregar o link'; }
+}
+
+async function copiarConvite() {
+  const v = $('conviteLink').value;
+  try { await navigator.clipboard.writeText(v); toast('Link copiado', 'success'); }
+  catch (_) { $('conviteLink').select(); document.execCommand('copy'); toast('Link copiado', 'success'); }
+}
+
+async function regenerarConvite() {
+  if (!confirm('Gerar um novo link? O link atual deixará de funcionar.')) return;
+  try {
+    const d = await postJSON('/agency/dashboard/convite/regenerar', {});
+    $('conviteLink').value = d.link;
+    toast('Novo link gerado', 'success');
+  } catch (e) { toast('Erro: ' + e.message, 'error'); }
 }
 
 // ---------- CHAT AGENCIAS ----------

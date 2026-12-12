@@ -9713,9 +9713,26 @@ app.post("/api/visita", visitaLimiter, async (req, res) => {
   res.status(204).end();
 });
 
+// Convite de agência: mostra o nome da agência na página de cadastro
+app.get("/api/convite-agencia/:codigo", authLimiter, async (req, res) => {
+  try {
+    const codigo = String(req.params.codigo || "").slice(0, 40);
+    if (!/^[A-Za-z0-9_-]{4,40}$/.test(codigo)) return res.status(404).json({ erro: "Convite inválido" });
+    const { rows } = await db.query(
+      "SELECT nome FROM agencias WHERE to_jsonb(agencias)->>'codigo_convite' = $1 LIMIT 1",
+      [codigo]
+    );
+    if (!rows.length) return res.status(404).json({ erro: "Convite inválido" });
+    res.json({ agencia: rows[0].nome });
+  } catch (err) {
+    res.status(404).json({ erro: "Convite inválido" });
+  }
+});
+
 app.post("/api/register", authLimiter, async (req, res) => {
   try {
     const {
+      convite,
       email,
       senha,
       role,
@@ -9914,6 +9931,24 @@ app.post("/api/register", authLimiter, async (req, res) => {
       );
 
       modeloId = modeloResult.rows[0].id;
+
+      // Cadastro por link de convite de agência: já entra vinculada a ela
+      if (convite && /^[A-Za-z0-9_-]{4,40}$/.test(String(convite))) {
+        try {
+          const ag = await db.query(
+            "SELECT id FROM agencias WHERE to_jsonb(agencias)->>'codigo_convite' = $1 LIMIT 1",
+            [String(convite)]
+          );
+          if (ag.rows.length) {
+            await db.query(
+              "UPDATE modelos SET agencia_id = $1, agencia_desde = NOW() WHERE id = $2",
+              [ag.rows[0].id, modeloId]
+            );
+          }
+        } catch (e) {
+          console.error("Erro ao vincular modelo ao convite da agência:", e.message);
+        }
+      }
 
       await db.query(
         `

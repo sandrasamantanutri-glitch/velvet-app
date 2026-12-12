@@ -371,6 +371,18 @@
 
   <!-- MODELOS -->
   <section class="page" id="page-modelos">
+    <div class="card" style="margin-bottom:16px;">
+      <h3>Link de convite para novas modelos</h3>
+      <p style="margin:0 0 10px;font-size:13px;color:var(--text-muted);">
+        Envie este link às modelos. Quem se cadastrar por ele já entra vinculada à sua agência.
+        A conta continua precisando de verificação; compartilhe só com quem você representa.
+      </p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input type="text" id="conviteLink" class="input" readonly style="flex:1;min-width:260px;" value="Carregando...">
+        <button class="btn btn-primary" onclick="copiarConvite()">Copiar link</button>
+        <button class="btn btn-ghost" onclick="regenerarConvite()">Gerar novo link</button>
+      </div>
+    </div>
     <div class="page-actions">
       <input type="text" class="input-search" id="modelosBusca" placeholder="Buscar modelo por nome ou ID...">
     </div>
