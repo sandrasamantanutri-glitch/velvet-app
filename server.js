@@ -6885,6 +6885,28 @@ app.get("/modelo/relatorio", authModelo, (req, res) => {
 
 const V_CORTE = "2026-09-01T03:00:00.000Z"; // UTC = 2026-09-01 00:00 BRT
 
+// Modelos cuja agência representa (ex.: Age) só têm acesso a Geral, Dados Bancários, Tráfego e Assinantes.
+// Receitas, saques e faturamento são geridos pela agência fora da Velvet.
+async function bloquearSeAgenciaPaga(req, res, next) {
+  try {
+    if (await modeloPagaPelaAgencia(db, req.modelo_id)) {
+      return res.status(403).json({ erro: "Esta área é gerida pela sua agência.", restrito: true });
+    }
+    next();
+  } catch (err) {
+    console.error("Erro bloquearSeAgenciaPaga:", err);
+    res.status(500).json({ erro: "Erro interno" });
+  }
+}
+
+app.get("/api/modelo/painel/acesso", authModelo, async (req, res) => {
+  try {
+    res.json({ restrito: await modeloPagaPelaAgencia(db, req.modelo_id) });
+  } catch (err) {
+    res.status(500).json({ erro: "Erro interno" });
+  }
+});
+
 app.get("/api/modelo/painel/geral", authModelo, async (req, res) => {
   try {
     const mid = req.modelo_id;
@@ -6950,7 +6972,7 @@ app.get("/api/modelo/painel/geral", authModelo, async (req, res) => {
   }
 });
 
-app.get("/api/modelo/painel/transacoes", authModelo, async (req, res) => {
+app.get("/api/modelo/painel/transacoes", authModelo, bloquearSeAgenciaPaga, async (req, res) => {
   try {
     const mid = req.modelo_id;
     const mesParam = req.query.mes || null;
@@ -6986,7 +7008,7 @@ app.get("/api/modelo/painel/transacoes", authModelo, async (req, res) => {
   }
 });
 
-app.get("/api/modelo/painel/meubanco", authModelo, async (req, res) => {
+app.get("/api/modelo/painel/meubanco", authModelo, bloquearSeAgenciaPaga, async (req, res) => {
   try {
     const mid = req.modelo_id;
     const [ganhosDisp, ganhosPend, pagosRes, saquesRes] = await Promise.all([
@@ -7037,7 +7059,7 @@ app.get("/api/modelo/painel/meubanco", authModelo, async (req, res) => {
   }
 });
 
-app.get("/api/modelo/painel/chargebacks", authModelo, async (req, res) => {
+app.get("/api/modelo/painel/chargebacks", authModelo, bloquearSeAgenciaPaga, async (req, res) => {
   try {
     const mid = req.modelo_id;
     const mesParam = req.query.mes || null;
@@ -7128,7 +7150,7 @@ app.get("/api/modelo/painel/assinantes-dia", authModelo, async (req, res) => {
 });
 
 // ── Info de saque (taxa, elegibilidade, intervalo) ───────────────────────────
-app.get("/api/modelo/sacar/info", authModelo, async (req, res) => {
+app.get("/api/modelo/sacar/info", authModelo, bloquearSeAgenciaPaga, async (req, res) => {
   try {
     const mid = req.modelo_id;
     const now = new Date();
@@ -7301,7 +7323,7 @@ app.post("/api/modelo/sacar", authModelo, async (req, res) => {
 });
 
 // ── Faturamento da modelo (meses fechados) ────────────────────────────────────
-app.get("/api/modelo/faturamento", authModelo, async (req, res) => {
+app.get("/api/modelo/faturamento", authModelo, bloquearSeAgenciaPaga, async (req, res) => {
   try {
     const mid = req.modelo_id;
     const { rows } = await db.query(`
@@ -7329,7 +7351,7 @@ app.get("/api/modelo/faturamento", authModelo, async (req, res) => {
 });
 
 // ── Cancelar saque pendente (pela própria modelo) ────────────────────────────
-app.post("/api/modelo/saques/:id/cancelar", authModelo, async (req, res) => {
+app.post("/api/modelo/saques/:id/cancelar", authModelo, bloquearSeAgenciaPaga, async (req, res) => {
   try {
     const { rows } = await db.query(
       `DELETE FROM saques WHERE id=$1 AND modelo_id=$2 AND status='pendente' RETURNING id`,
@@ -7344,7 +7366,7 @@ app.post("/api/modelo/saques/:id/cancelar", authModelo, async (req, res) => {
 });
 
 // ── Histórico de saques da modelo ────────────────────────────────────────────
-app.get("/api/modelo/saques", authModelo, async (req, res) => {
+app.get("/api/modelo/saques", authModelo, bloquearSeAgenciaPaga, async (req, res) => {
   try {
     const mid = req.modelo_id;
     const { rows } = await db.query(`
