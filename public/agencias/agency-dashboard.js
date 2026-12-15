@@ -1517,6 +1517,45 @@ function chmAnexosHtml(anexos) {
   }).join('') + `</div>`;
 }
 
+// Lista de arquivos escolhidos (com botão de remover)
+function chmRenderArquivos(inputId, listId) {
+  const input = $(inputId), lista = $(listId);
+  if (!input || !lista) return;
+  const files = Array.from(input.files || []);
+  lista.innerHTML = files.map((f, i) => `
+    <div class="chm-arq">
+      <span>${f.type.startsWith('image/') ? '🖼️' : f.type.startsWith('video/') ? '🎬' : '📄'}</span>
+      <span class="chm-arq-nome">${escapeHtml(f.name)}</span>
+      <small>${chmTamanho(f.size)}</small>
+      <button type="button" title="Remover" onclick="chmRemoverArquivo('${inputId}','${listId}',${i})">✕</button>
+    </div>`).join('');
+}
+
+function chmRemoverArquivo(inputId, listId, idx) {
+  const input = $(inputId);
+  const dt = new DataTransfer();
+  Array.from(input.files).forEach((f, i) => { if (i !== idx) dt.items.add(f); });
+  input.files = dt.files;
+  chmRenderArquivos(inputId, listId);
+}
+
+function chmLigarArquivos(inputId, dropId, listId) {
+  const input = $(inputId), drop = dropId ? $(dropId) : null;
+  if (!input) return;
+  input.addEventListener('change', () => chmRenderArquivos(inputId, listId));
+  if (!drop) return;
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag'); }));
+  drop.addEventListener('drop', e => {
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      input.files = e.dataTransfer.files;
+      chmRenderArquivos(inputId, listId);
+    }
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => chmLigarArquivos('chmArquivos', 'chmDrop', 'chmArquivosLista'));
+
 pageLoaders.chamados = function () {
   chmVoltar();
   chmCarregar();
@@ -1564,7 +1603,7 @@ async function chmEnviarNovo() {
     const d = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(d.erro || `HTTP ${res.status}`);
     toast('Chamado aberto', 'success');
-    $('chmTitulo').value = ''; $('chmDescricao').value = ''; $('chmArquivos').value = '';
+    $('chmTitulo').value = ''; $('chmDescricao').value = ''; $('chmArquivos').value = ''; $('chmArquivosLista').innerHTML = '';
     $('chmNovo').style.display = 'none';
     chmCarregar();
     chmAbrir(d.id);
@@ -1599,9 +1638,11 @@ async function chmAbrir(id) {
     const responder = c.status === 'fechado'
       ? '<p style="font-size:13px;color:var(--text-muted);">Este chamado está fechado. Se precisar de algo novo, abra um novo chamado.</p>'
       : `
-        <textarea id="chmResposta" class="input" rows="3" maxlength="8000" placeholder="Escreva uma mensagem..." style="width:100%;"></textarea>
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;">
-          <input type="file" id="chmRespArquivos" multiple accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip">
+        <textarea id="chmResposta" class="chm-textarea" rows="3" maxlength="8000" placeholder="Escreva uma mensagem..." style="min-height:90px;"></textarea>
+        <div id="chmRespLista" class="chm-arquivos" style="margin-top:8px;"></div>
+        <div class="chm-resp-acoes">
+          <label class="chm-anexar-btn" id="chmRespDrop" for="chmRespArquivos">📎 Anexar arquivos</label>
+          <input type="file" id="chmRespArquivos" multiple accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" style="display:none">
           <button class="btn btn-primary" id="chmBtnResp" onclick="chmResponder(${c.id})">Enviar</button>
         </div>`;
     box.innerHTML = `
@@ -1615,6 +1656,7 @@ async function chmAbrir(id) {
         <div style="margin:16px 0;">${msgs}</div>
         ${responder}
       </div>`;
+    chmLigarArquivos('chmRespArquivos', 'chmRespDrop', 'chmRespLista');
   } catch (e) { toast('Erro ao abrir chamado: ' + e.message, 'error'); }
 }
 
