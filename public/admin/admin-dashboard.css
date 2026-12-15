@@ -159,6 +159,23 @@ body {
   font-weight: 600;
 }
 
+.logo-img { width: 40px; height: 40px; border-radius: 11px; flex-shrink: 0; box-shadow: 0 0 0 2px rgba(255,255,255,0.85), 0 4px 12px rgba(0,0,0,0.25); }
+.nav-section {
+  margin: 14px 12px 4px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255,255,255,0.14);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.5);
+  white-space: nowrap;
+}
+.nav-item.active { box-shadow: inset 3px 0 0 #fff; }
+.sidebar.collapsed .nav-section span { display: none; }
+.sidebar.collapsed .nav-section { margin: 8px 10px; padding: 0; height: 0; }
+.nav-item svg { opacity: .9; }
+
 .sidebar-bottom {
   padding: 12px 8px;
   border-top: 1px solid rgba(255,255,255,0.12);
@@ -1332,6 +1349,7 @@ canvas {
     width: var(--sidebar-collapsed);
   }
   .sidebar .logo-text,
+  .sidebar .nav-section span,
   .sidebar .nav-item span,
   .sidebar .btn-logout span {
     display: none;
@@ -1376,6 +1394,7 @@ canvas {
   }
 
   .sidebar .logo-text,
+  .sidebar .nav-section span,
   .sidebar .nav-item span,
   .sidebar .btn-logout span {
     display: unset;
