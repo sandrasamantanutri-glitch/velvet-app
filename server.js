@@ -9718,7 +9718,7 @@ app.get("/api/convite-agencia/:codigo", authLimiter, async (req, res) => {
     const codigo = String(req.params.codigo || "").slice(0, 40);
     if (!/^[A-Za-z0-9_-]{4,40}$/.test(codigo)) return res.status(404).json({ erro: "Convite inválido" });
     const { rows } = await db.query(
-      "SELECT nome FROM agencias WHERE to_jsonb(agencias)->>'codigo_convite' = $1 LIMIT 1",
+      "SELECT nome FROM agencias WHERE lower(to_jsonb(agencias)->>'codigo_convite') = lower($1) LIMIT 1",
       [codigo]
     );
     if (!rows.length) return res.status(404).json({ erro: "Convite inválido" });
@@ -9935,7 +9935,7 @@ app.post("/api/register", authLimiter, async (req, res) => {
       if (convite && /^[A-Za-z0-9_-]{4,40}$/.test(String(convite))) {
         try {
           const ag = await db.query(
-            "SELECT id FROM agencias WHERE to_jsonb(agencias)->>'codigo_convite' = $1 LIMIT 1",
+            "SELECT id FROM agencias WHERE lower(to_jsonb(agencias)->>'codigo_convite') = lower($1) LIMIT 1",
             [String(convite)]
           );
           if (ag.rows.length) {

@@ -2728,8 +2728,17 @@ async function definirCodigoConvite(agenciaId, regenerar) {
     const { rows } = await db.query("SELECT codigo_convite FROM agencias WHERE id = $1", [agenciaId]);
     if (rows[0]?.codigo_convite) return rows[0].codigo_convite;
   }
-  for (let i = 0; i < 5; i++) {
-    const codigo = require("crypto").randomBytes(7).toString("base64url");
+  // Código legível: nome da agência (sem acentos/espaços) + 2 números. Ex.: age47
+  const { rows: ag } = await db.query("SELECT nome FROM agencias WHERE id = $1", [agenciaId]);
+  let base = String(ag[0]?.nome || "")
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 20);
+  if (base.length < 2) base = "velvet" + base;
+  const atual = regenerar ? (await db.query("SELECT codigo_convite FROM agencias WHERE id = $1", [agenciaId])).rows[0]?.codigo_convite : null;
+
+  for (let i = 0; i < 40; i++) {
+    const codigo = base + String(10 + require("crypto").randomInt(90));
+    if (atual && codigo.toLowerCase() === atual.toLowerCase()) continue;
     try {
       await db.query("UPDATE agencias SET codigo_convite = $1 WHERE id = $2", [codigo, agenciaId]);
       return codigo;
