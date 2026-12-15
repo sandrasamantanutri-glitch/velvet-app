@@ -2672,8 +2672,6 @@ app.use("/api", servercontentRouter);
 app.set("calcularValores", calcularValores);
 const adminDashboardRouter = require('./routes/adminDashboard');
 const agencyDashboardRouter = require('./routes/agencyDashboard');
-const adminEmailRouter = require('./routes/adminEmail');
-const usuariosConfiaveisRouter = require('./routes/usuariosConfiaveis');
 const modelosPixConfigRouter = require('./routes/modelosPixConfig');
 const contestacoesRouter = require('./routes/contestacoes');
 const suporteRouter = require('./routes/suporte');
@@ -2693,8 +2691,6 @@ app.use('/agency/dashboard/chamados', chamadosRoutes.agenciaRouter);
 
 app.use("/admin/dashboard", adminDashboardRouter);
 app.use('/agency/dashboard', agencyDashboardRouter);
-app.use('/api/admin/email', auth, authAdmin, adminEmailRouter);
-app.use('/api/admin/usuarios-confiaveis', auth, authAdmin, usuariosConfiaveisRouter);
 app.use('/api/admin/modelos-pix-config', auth, authAdmin, modelosPixConfigRouter);
 app.use('/api/admin/contestacoes', auth, authAdmin, contestacoesRouter);
 app.use('/api/admin/prospeccao', auth, authAdmin, adminProspeccaoRouter);
@@ -2756,7 +2752,6 @@ app.post('/api/admin/campanhas/vip', auth, authAdmin, async (req, res) => {
   }
 });
 app.set('io', io);
-adminEmailRouter.iniciarMonitoramentoEmails(io);
 app.use("/assets", express.static(path.join(__dirname, "assets")));
 app.use(express.static(path.join(__dirname, "public")));
 
@@ -3496,7 +3491,6 @@ io.on("connection", (socket) => {
   // ─── NOTIFICAÇÕES ADMIN (sino do dashboard) ─────────────────────────────
   if (socket.user?.role === "admin") {
     socket.join("admin_notificacoes");
-    socket.join(`email_${socket.user.id}`);
   }
 
   // ─── SUPORTE AO CLIENTE ──────────────────────────────────────────────────
@@ -11255,8 +11249,8 @@ if (Number.isNaN(dataAceite.getTime())) {
 
     /* =========================
        BLOQUEAR PRIMEIRA ASSINATURA VIP VIA PIX
-       PIX só permitido para renovação (cliente já assinou antes),
-       para emails em usuarios_confiaveis, ou se a modelo tem pix_vip_primeira_vez = true
+       PIX só permitido para renovação (cliente já assinou antes)
+       ou se a modelo tem pix_vip_primeira_vez = true
     ========================= */
 
     const vipAnteriorRes = await client.query(
@@ -11265,18 +11259,11 @@ if (Number.isNaN(dataAceite.getTime())) {
     );
 
     if (vipAnteriorRes.rowCount === 0 && !pixConfig.pix_vip_primeira_vez) {
-      const confiavelRes = await client.query(
-        `SELECT 1 FROM usuarios_confiaveis WHERE email = $1 LIMIT 1`,
-        [emailFinal.toLowerCase()]
-      );
-
-      if (confiavelRes.rowCount === 0) {
-        await client.query("ROLLBACK");
-        return res.status(403).json({
-          error: "PIX disponível apenas para renovação VIP. Para a primeira assinatura, utilize cartão de crédito, ou peça autorização para cobrança via PIX ao suporte.",
-          primeiro_vip: true
-        });
-      }
+      await client.query("ROLLBACK");
+      return res.status(403).json({
+        error: "PIX disponível apenas para renovação VIP. Para a primeira assinatura, utilize cartão de crédito, ou peça autorização para cobrança via PIX ao suporte.",
+        primeiro_vip: true
+      });
     }
 
     /* =========================
