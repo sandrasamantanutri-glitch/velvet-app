@@ -198,6 +198,24 @@ async function carregarAgencia() {
 // Preenchido quando a agência representa as modelos (ex.: AGE): fechamento mostra só o faturamento geral
 let _fechRep = null;
 
+// Linhas da distribuição: Modelos, Agência (se tiver %), Velvet e a parceira (se houver)
+function linhasDistribuicao(a, pctModelo) {
+  const p = v => Number((Number(v || 0) * 100).toFixed(2));
+  const pctAg = p(a.percentual_agencia);
+  const pctVelvet = p(a.percentual_plataforma);
+  const pctParc = p(a.percentual_parceira);
+  const linha = (nome, v) => `<tr><td>${nome}</td><td><strong>${v}%</strong></td></tr>`;
+  if (pctAg > 0 || (a.percentual_plataforma != null && pctParc > 0)) {
+    let h = linha('Modelos', pctModelo);
+    if (pctAg > 0) h += linha(escapeHtml(a.nome), pctAg);
+    h += linha('Velvet', pctVelvet);
+    if (pctParc > 0) h += linha(escapeHtml(a.parceira_nome || 'Parceira'), pctParc);
+    return h;
+  }
+  return linha(`Modelos / ${escapeHtml(a.nome)}`, pctModelo) +
+         linha('Velvet e Conecta', Number((100 - pctModelo).toFixed(2)));
+}
+
 function aplicarModoRepresentante(agencia) {
   const pct = Number((Number(agencia.percentual_modelo || 0) * 100).toFixed(2));
   _fechRep = { pct, nome: agencia.nome };
@@ -223,13 +241,10 @@ function aplicarModoRepresentante(agencia) {
   $('formPercentuais').closest('.card').innerHTML = `
     <h3>Distribuição de Percentuais</h3>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">
-      Calculada sobre o valor bruto das vendas. A taxa de 15% do gateway é paga à parte pelo cliente.
+      Calculada sobre o valor bruto das vendas.
     </p>
     <table class="table" style="max-width:400px">
-      <tbody>
-        <tr><td>Modelos / ${escapeHtml(agencia.nome)}</td><td><strong>${pct}%</strong></td></tr>
-        <tr><td>Velvet e Conecta</td><td><strong>${Number((100 - pct).toFixed(2))}%</strong></td></tr>
-      </tbody>
+      <tbody>${linhasDistribuicao(agencia, pct)}</tbody>
     </table>`;
 
   // Fechamentos: faturamento geral único (sem divisão agência/modelos; os pagamentos são feitos por fora)

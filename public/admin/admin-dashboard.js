@@ -5456,6 +5456,8 @@ pageLoaders.agencias = async function () {
         <td>${Number(r.percentual_agencia ?? 0).toFixed(0)}%</td>
         <td>${Number(r.percentual_modelo ?? 0).toFixed(0)}%</td>
         <td>${Number(r.percentual_plataforma ?? 0).toFixed(0)}%</td>
+        <td>${r.parceira_nome ? escapeHtml(r.parceira_nome) : '—'}</td>
+        <td>${r.parceira_nome ? Number(Number(r.percentual_parceira ?? 0).toFixed(2)) + '%' : '—'}</td>
         <td>${r.created_at ? fmtDateTime(r.created_at) : '—'}</td>
         <td>
           <button
@@ -5466,7 +5468,7 @@ pageLoaders.agencias = async function () {
           <button class="btn btn-sm" onclick="entrarComoAgencia(${r.id})">Entrar como agência</button>
         </td>
       </tr>
-    `).join('') || emptyRow(8);
+    `).join('') || emptyRow(10);
 
     const select = $('agenciaFiltro');
     const valorAtual = select.value;

@@ -5600,15 +5600,18 @@ router.get("/agencias-list", async (req, res) => {
   try {
     const { rows } = await db.query(`
       SELECT
-        id,
-        nome,
-        COALESCE(email, '') AS email,
-        COALESCE(percentual_agencia, 0) * 100 AS percentual_agencia,
-        COALESCE(percentual_modelo, 0) * 100 AS percentual_modelo,
-        COALESCE(percentual_plataforma, 0) * 100 AS percentual_plataforma,
-        created_at
-      FROM agencias
-      ORDER BY id DESC
+        a.id,
+        a.nome,
+        COALESCE(a.email, '') AS email,
+        COALESCE(a.percentual_agencia, 0) * 100 AS percentual_agencia,
+        COALESCE(a.percentual_modelo, 0) * 100 AS percentual_modelo,
+        COALESCE(a.percentual_plataforma, 0) * 100 AS percentual_plataforma,
+        p.nome AS parceira_nome,
+        COALESCE((to_jsonb(a)->>'percentual_parceira')::numeric, 0) * 100 AS percentual_parceira,
+        a.created_at
+      FROM agencias a
+      LEFT JOIN agencias p ON p.id = (to_jsonb(a)->>'agencia_parceira_id')::int
+      ORDER BY a.id DESC
     `);
 
     res.json(rows);

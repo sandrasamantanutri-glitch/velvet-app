@@ -118,7 +118,12 @@ function assinarArquivoPrivado(key) {
 router.get("/name-agency", authAgencia, async (req, res) => {
   try {
     const { rows } = await db.query(
-      "SELECT id, nome, percentual_modelo FROM agencias WHERE id = $1",
+      `SELECT a.id, a.nome, a.percentual_modelo, a.percentual_agencia, a.percentual_plataforma,
+              COALESCE((to_jsonb(a)->>'percentual_parceira')::numeric, 0) AS percentual_parceira,
+              p.nome AS parceira_nome
+         FROM agencias a
+         LEFT JOIN agencias p ON p.id = (to_jsonb(a)->>'agencia_parceira_id')::int
+        WHERE a.id = $1`,
       [req.agencia.id]
     );
     const representa_modelos = await agenciaRepresentaModelos(db, req.agencia.id);
