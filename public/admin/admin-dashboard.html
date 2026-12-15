@@ -144,6 +144,10 @@
   <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
   <span>Ocorrências</span>
 </a>
+<a class="nav-item" data-page="chamados">
+  <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 12h-2v-2h2v2zm0-4h-2V6h2v4z"/></svg>
+  <span>Chamados</span>
+</a>
 <a class="nav-item" data-page="contestacoes">
   <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
   <span>Contestações</span>
@@ -2449,6 +2453,37 @@
   </div>
   <div id="ocLista"></div>
   <div id="ocPaginacao" style="display:flex;gap:6px;justify-content:center;margin-top:16px;flex-wrap:wrap;"></div>
+</section>
+
+<!-- CHAMADOS (agências) -->
+<section class="page" id="page-chamados">
+  <div id="chmLista">
+    <div class="kpi-row">
+      <div class="kpi-card orange" style="cursor:pointer;" onclick="chmFiltrar('aberto')"><span>Abertos</span><strong id="chmK-aberto">--</strong></div>
+      <div class="kpi-card blue" style="cursor:pointer;" onclick="chmFiltrar('em_tratamento')"><span>Em tratamento</span><strong id="chmK-em_tratamento">--</strong></div>
+      <div class="kpi-card green" style="cursor:pointer;" onclick="chmFiltrar('fechado')"><span>Fechados</span><strong id="chmK-fechado">--</strong></div>
+    </div>
+    <div class="page-actions" style="flex-wrap:wrap;gap:8px;">
+      <select id="chmFiltroStatus" class="input-select" style="width:170px;" onchange="chmCarregar()">
+        <option value="">Todos os status</option>
+        <option value="aberto">Abertos</option>
+        <option value="em_tratamento">Em tratamento</option>
+        <option value="fechado">Fechados</option>
+      </select>
+      <select id="chmFiltroAgencia" class="input-select" style="width:200px;" onchange="chmCarregar()"><option value="">Todas as agências</option></select>
+      <input type="text" id="chmBusca" class="input-search" placeholder="Título ou agência" style="width:220px;" oninput="clearTimeout(window._chmT); window._chmT=setTimeout(chmCarregar,400)">
+    </div>
+    <div class="card">
+      <h3>Chamados das agências</h3>
+      <div style="overflow-x:auto;">
+        <table class="table" id="chmTabela">
+          <thead><tr><th>#</th><th>Agência</th><th>Título</th><th>Tipo</th><th>Status</th><th>Aberto em</th><th>Atualizado</th><th>Anexos</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div id="chmDetalhe" style="display:none;"></div>
 </section>
 
 <!-- CONTESTAÇÕES -->

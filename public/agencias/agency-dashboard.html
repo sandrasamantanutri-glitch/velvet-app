@@ -97,6 +97,10 @@
       <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
       <span>Bio e Perfil</span>
     </a>
+    <a class="nav-item" data-page="chamados">
+      <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 12h-2v-2h2v2zm0-4h-2V6h2v4z"/></svg>
+      <span>Chamados</span>
+    </a>
     <a class="nav-item" data-page="chat-agencias">
       <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
       <span>Chat Agencias</span>
@@ -452,6 +456,79 @@
       </table>
     </div>
   </div>
+</section>
+
+<!-- CHAMADOS -->
+<section class="page" id="page-chamados">
+  <!-- Lista -->
+  <div id="chmLista">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <div>
+          <h3 style="margin:0 0 4px;">Chamados</h3>
+          <p style="margin:0;font-size:13px;color:var(--text-muted);">Peça alterações, melhorias, correções ou relate erros de programação e informática à administração da Velvet. Acompanhe a fase de cada pedido.</p>
+        </div>
+        <button class="btn btn-primary" onclick="chmMostrarNovo()">+ Abrir chamado</button>
+      </div>
+    </div>
+
+    <div id="chmNovo" class="card" style="display:none;">
+      <h3>Novo chamado</h3>
+      <div style="display:grid;gap:12px;max-width:680px;">
+        <div style="display:grid;grid-template-columns:200px 1fr;gap:12px;">
+          <label style="font-size:12px;color:var(--text-muted);">Tipo
+            <select id="chmTipo" class="input-select" style="margin-top:4px;">
+              <option value="alteracao">Alteração</option>
+              <option value="melhoria">Melhoria</option>
+              <option value="correcao">Correção</option>
+              <option value="erro">Erro</option>
+              <option value="outro">Outro</option>
+            </select>
+          </label>
+          <label style="font-size:12px;color:var(--text-muted);">Título
+            <input type="text" id="chmTitulo" class="input" maxlength="150" placeholder="Ex.: Corrigir o nome da agência" style="margin-top:4px;">
+          </label>
+        </div>
+        <label style="font-size:12px;color:var(--text-muted);">Descrição
+          <textarea id="chmDescricao" class="input" rows="5" maxlength="8000" placeholder="Explique o que precisa. Em caso de erro, diga onde acontece e o que você esperava." style="width:100%;margin-top:4px;"></textarea>
+        </label>
+        <div>
+          <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px;">Anexos (prints, vídeos, documentos — até 5 arquivos de 50 MB)</label>
+          <input type="file" id="chmArquivos" multiple accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip">
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-primary" id="chmBtnEnviar" onclick="chmEnviarNovo()">Enviar chamado</button>
+          <button class="btn btn-ghost" onclick="$('chmNovo').style.display='none'">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-row" style="margin:16px 0;">
+      <div class="kpi-card orange" style="cursor:pointer;" onclick="chmFiltrar('aberto')"><span>Abertos</span><strong id="chmK-aberto">--</strong></div>
+      <div class="kpi-card blue" style="cursor:pointer;" onclick="chmFiltrar('em_tratamento')"><span>Em tratamento</span><strong id="chmK-em_tratamento">--</strong></div>
+      <div class="kpi-card green" style="cursor:pointer;" onclick="chmFiltrar('fechado')"><span>Fechados</span><strong id="chmK-fechado">--</strong></div>
+    </div>
+
+    <div class="card">
+      <div class="page-actions" style="margin-bottom:10px;">
+        <select id="chmFiltroStatus" class="input-select" onchange="chmCarregar()">
+          <option value="">Todos os status</option>
+          <option value="aberto">Abertos</option>
+          <option value="em_tratamento">Em tratamento</option>
+          <option value="fechado">Fechados</option>
+        </select>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="table" id="chmTabela">
+          <thead><tr><th>#</th><th>Título</th><th>Tipo</th><th>Status</th><th>Aberto em</th><th>Atualizado</th><th>Anexos</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detalhe -->
+  <div id="chmDetalhe" style="display:none;"></div>
 </section>
 
 <!-- CHAT AGENCIAS -->

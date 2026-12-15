@@ -2686,6 +2686,11 @@ app.get("/api/stripe/pk", (req, res) => {
   res.json({ key });
 });
 
+// Chamados das agências para a administração (montados antes dos painéis)
+const chamadosRoutes = require('./routes/chamados')(db, auth, authAdmin, require('./middleware/authAgencia'), criarNotificacaoAdmin);
+app.use('/admin/dashboard/chamados', chamadosRoutes.adminRouter);
+app.use('/agency/dashboard/chamados', chamadosRoutes.agenciaRouter);
+
 app.use("/admin/dashboard", adminDashboardRouter);
 app.use('/agency/dashboard', agencyDashboardRouter);
 app.use('/api/admin/email', auth, authAdmin, adminEmailRouter);

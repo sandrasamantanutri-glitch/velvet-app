@@ -200,6 +200,7 @@ const pageTitles = {
   'pix-modelos': 'PIX por Modelo',
   contestacoes: 'Contestações',
   ocorrencias: 'Ocorrências',
+  chamados: 'Chamados',
   chatters: 'Chat Agencias',
   emails: 'Emails',
   newsletter: 'Newsletter',
@@ -1540,6 +1541,156 @@ const termosCompletos = `
     ${bloqueadoCadastro}
     ${historicoSeguranca}
   `;
+}
+
+// ========== CHAMADOS DAS AGÊNCIAS ==========
+
+const CHM_STATUS = {
+  aberto: { label: 'Aberto', bg: '#fff0e8', cor: '#e67e22' },
+  em_tratamento: { label: 'Em tratamento', bg: '#e8f0ff', cor: '#2c5fe6' },
+  fechado: { label: 'Fechado', bg: '#e6f9ee', cor: '#1a7a40' }
+};
+const CHM_BASE = '/admin/dashboard/chamados';
+let _chmAgenciasCarregadas = false;
+
+function chmBadge(st) {
+  const x = CHM_STATUS[st] || { label: st, bg: '#f3f3f3', cor: '#666' };
+  return `<span style="background:${x.bg};color:${x.cor};padding:2px 10px;border-radius:20px;font-size:12px;font-weight:700;">${x.label}</span>`;
+}
+function chmTamanho(b) {
+  if (!b) return '';
+  return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+}
+function chmAnexosHtml(anexos) {
+  if (!anexos || !anexos.length) return '';
+  return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">` + anexos.map(a => {
+    const nome = escapeHtml(a.nome);
+    if ((a.mime || '').startsWith('image/'))
+      return `<a href="${a.url}" target="_blank" rel="noopener" title="${nome}"><img src="${a.url}" alt="${nome}" style="width:96px;height:96px;object-fit:cover;border-radius:8px;border:1px solid #e5d9ff;"></a>`;
+    const icone = (a.mime || '').startsWith('video/') ? '🎬' : '📄';
+    return `<a href="${a.url}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;border:1px solid #e5d9ff;border-radius:8px;padding:6px 10px;font-size:12px;color:#6f3cff;text-decoration:none;">${icone} ${nome} <small style="color:#9b87b8">${chmTamanho(a.tamanho)}</small></a>`;
+  }).join('') + `</div>`;
+}
+
+pageLoaders.chamados = async function () {
+  chmVoltar();
+  if (!_chmAgenciasCarregadas) {
+    try {
+      const ags = await fetchJSON('/admin/dashboard/agencias');
+      $('chmFiltroAgencia').innerHTML = '<option value="">Todas as agências</option>' +
+        ags.map(a => `<option value="${a.id}">${escapeHtml(a.nome)}</option>`).join('');
+      _chmAgenciasCarregadas = true;
+    } catch (_) {}
+  }
+  chmCarregar();
+};
+
+function chmFiltrar(st) { $('chmFiltroStatus').value = st; chmCarregar(); }
+
+async function chmCarregar() {
+  const params = new URLSearchParams();
+  if ($('chmFiltroStatus').value) params.set('status', $('chmFiltroStatus').value);
+  if ($('chmFiltroAgencia').value) params.set('agencia_id', $('chmFiltroAgencia').value);
+  if ($('chmBusca').value.trim()) params.set('q', $('chmBusca').value.trim());
+  try {
+    const d = await fetchJSON(`${CHM_BASE}?${params}`);
+    for (const k of ['aberto', 'em_tratamento', 'fechado']) $('chmK-' + k).textContent = d.resumo[k] ?? 0;
+    document.querySelector('#chmTabela tbody').innerHTML = d.chamados.length
+      ? d.chamados.map(c => `
+        <tr style="cursor:pointer;" onclick="chmAbrir(${c.id})">
+          <td>#${c.id}</td>
+          <td>${escapeHtml(c.agencia_nome)}</td>
+          <td><strong>${escapeHtml(c.titulo)}</strong>${c.ultimo_autor === 'agencia' && c.status !== 'fechado' ? ' <span style="font-size:11px;background:#fff0e8;color:#e67e22;border-radius:10px;padding:1px 8px;">aguardando você</span>' : ''}</td>
+          <td>${escapeHtml(c.tipo_label)}</td>
+          <td>${chmBadge(c.status)}</td>
+          <td>${fmtDateTime(c.criado_em)}</td>
+          <td>${fmtDateTime(c.atualizado_em)}</td>
+          <td>${c.anexos ? '📎 ' + c.anexos : '—'}</td>
+        </tr>`).join('')
+      : emptyRow(8);
+  } catch (e) { toast('Erro ao carregar chamados: ' + e.message, 'error'); }
+}
+
+function chmVoltar() {
+  $('chmDetalhe').style.display = 'none';
+  $('chmLista').style.display = '';
+}
+
+async function chmAbrir(id) {
+  try {
+    const c = await fetchJSON(`${CHM_BASE}/${id}`);
+    $('chmLista').style.display = 'none';
+    const box = $('chmDetalhe');
+    box.style.display = '';
+    const msgs = c.mensagens.map(m => {
+      const adm = m.autor === 'admin';
+      return `
+        <div style="display:flex;justify-content:${adm ? 'flex-end' : 'flex-start'};margin-bottom:10px;">
+          <div style="max-width:78%;background:${adm ? '#f3edff' : '#fff7ee'};border-radius:12px;padding:10px 14px;">
+            <div style="font-size:11px;color:#9b87b8;margin-bottom:4px;">${adm ? 'Velvet (você)' : escapeHtml(c.agencia_nome)} · ${fmtDateTime(m.criado_em)}</div>
+            ${m.texto ? `<div style="font-size:13px;white-space:pre-wrap;">${escapeHtml(m.texto)}</div>` : ''}
+            ${chmAnexosHtml(m.anexos)}
+          </div>
+        </div>`;
+    }).join('');
+    const fases = ['aberto', 'em_tratamento', 'fechado'].map(st => `
+      <button class="btn btn-sm ${c.status === st ? 'btn-primary' : ''}" onclick="chmMudarStatus(${c.id}, '${st}')">${CHM_STATUS[st].label}</button>`).join('');
+    box.innerHTML = `
+      <button class="btn" onclick="chmVoltar(); chmCarregar();" style="margin-bottom:12px;">← Voltar aos chamados</button>
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+          <h3 style="margin:0;">#${c.id} · ${escapeHtml(c.titulo)}</h3>
+          ${chmBadge(c.status)}
+          <span style="font-size:12px;color:#9b87b8;">${escapeHtml(c.agencia_nome)} · ${escapeHtml(c.tipo_label)} · aberto em ${fmtDateTime(c.criado_em)}</span>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:10px 0 16px;">
+          <span style="font-size:12px;color:#9b87b8;">Fase:</span> ${fases}
+        </div>
+        <div style="margin:16px 0;">${msgs}</div>
+        <textarea id="chmResposta" rows="3" maxlength="8000" placeholder="Responder à agência..."
+          style="width:100%;box-sizing:border-box;border:1.5px solid #ddd8e6;border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;resize:vertical;"></textarea>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;">
+          <input type="file" id="chmRespArquivos" multiple accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" style="font-size:12px;">
+          <select id="chmRespStatus" class="input-select" style="width:190px;">
+            <option value="">Manter a fase atual</option>
+            <option value="em_tratamento">Responder e pôr em tratamento</option>
+            <option value="fechado">Responder e fechar</option>
+          </select>
+          <button class="btn btn-primary" id="chmBtnResp" onclick="chmResponder(${c.id})">Enviar resposta</button>
+        </div>
+      </div>`;
+  } catch (e) { toast('Erro ao abrir chamado: ' + e.message, 'error'); }
+}
+
+async function chmMudarStatus(id, status) {
+  try {
+    const res = await authFetch(`${CHM_BASE}/${id}/status`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status })
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.erro || `HTTP ${res.status}`);
+    toast('Fase atualizada', 'success');
+    chmAbrir(id);
+  } catch (e) { toast('Erro: ' + e.message, 'error'); }
+}
+
+async function chmResponder(id) {
+  const texto = $('chmResposta').value.trim();
+  const arquivos = $('chmRespArquivos').files;
+  if (!texto && !arquivos.length) return toast('Escreva uma resposta ou anexe um arquivo', 'error');
+  const fd = new FormData();
+  fd.append('texto', texto);
+  if ($('chmRespStatus').value) fd.append('status', $('chmRespStatus').value);
+  for (const f of arquivos) fd.append('arquivos', f);
+  const btn = $('chmBtnResp');
+  btn.disabled = true; btn.textContent = 'Enviando...';
+  try {
+    const res = await authFetch(`${CHM_BASE}/${id}/mensagens`, { method: 'POST', body: fd });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.erro || `HTTP ${res.status}`);
+    toast('Resposta enviada', 'success');
+    chmAbrir(id);
+  } catch (e) { toast('Erro: ' + e.message, 'error'); btn.disabled = false; btn.textContent = 'Enviar resposta'; }
 }
 
 // ========== OCORRÊNCIAS DE SUPORTE ==========
@@ -6398,6 +6549,7 @@ const NOTIF_PAGINA_POR_TIPO = {
   verificacao_cliente: 'verificacoes',
   dados_bancarios: 'bancarios',
   ocorrencia: 'ocorrencias',
+  chamado: 'chamados',
   email: 'emails'
 };
 
