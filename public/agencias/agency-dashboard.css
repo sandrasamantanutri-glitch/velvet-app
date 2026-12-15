@@ -252,6 +252,21 @@ body {
   white-space: nowrap;
 }
 
+.lang-select {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--purple);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  outline: none;
+}
+.lang-select:focus { border-color: var(--purple); }
+.lang-select-float { position: fixed; top: 14px; right: 14px; z-index: 50; }
+
 .topbar-right {
   display: flex;
   align-items: center;
