@@ -6293,6 +6293,406 @@ function initNotificacoes() {
   }
 }
 
+// ========== RESTRIÇÕES CLIENTE ==========
+
+pageLoaders['restricoes-cliente'] = () => rcCarregar(1);
+
+let rcPaginaAtual = 1;
+
+async function rcCarregar(pagina = 1) {
+  rcPaginaAtual = pagina;
+  const q = document.getElementById('rcFiltro')?.value.trim() || '';
+  try {
+    const data = await fetchJSON(`/admin/dashboard/restricoes-cliente?page=${pagina}&q=${encodeURIComponent(q)}`);
+    const tbody = document.getElementById('rcBody');
+    if (!tbody) return;
+
+    tbody.innerHTML = data.rows.map(r => `
+      <tr>
+        <td>${r.id}</td>
+        <td>
+          <div>${r.cliente_email}</div>
+          ${r.cliente_nome ? `<small style="color:var(--text-secondary,#888)">${r.cliente_nome}</small>` : ''}
+          <small style="color:var(--text-secondary,#888)">ID: ${r.cliente_id}</small>
+        </td>
+        <td>
+          <div>${r.modelo_nome}</div>
+          <small style="color:var(--text-secondary,#888)">ID: ${r.modelo_id}</small>
+        </td>
+        <td>${r.motivo || '—'}</td>
+        <td>${r.agencia_nome ? `Agência ${r.agencia_nome}` : 'Admin'}</td>
+        <td>${new Date(r.criado_em).toLocaleString('pt-BR')}</td>
+        <td>
+          <button class="btn" style="background:#dc2626;color:#fff;font-size:12px;padding:4px 10px;"
+            onclick="rcRemover(${r.id})">Remover</button>
+        </td>
+      </tr>
+    `).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--text-secondary,#888)">Nenhuma restrição encontrada.</td></tr>';
+
+    const pag = document.getElementById('rcPaginacao');
+    pag.innerHTML = '';
+    for (let i = 1; i <= data.totalPages; i++) {
+      const btn = document.createElement('button');
+      btn.className = 'btn' + (i === pagina ? ' btn-primary' : '');
+      btn.textContent = i;
+      btn.onclick = () => rcCarregar(i);
+      pag.appendChild(btn);
+    }
+  } catch (e) {
+    console.error(e);
+    toast('Erro ao carregar restrições', 'error');
+  }
+}
+
+async function rcRemover(id) {
+  if (!confirm('Remover esta restrição?')) return;
+  try {
+    const res = await authFetch(`/admin/dashboard/restricoes-cliente/${id}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error();
+    toast('Restrição removida', 'success');
+    rcCarregar(rcPaginaAtual);
+  } catch {
+    toast('Erro ao remover restrição', 'error');
+  }
+}
+
+async function rcCriarRestricao() {
+  const clienteId = document.getElementById('rcClienteId').value;
+  const modeloId  = document.getElementById('rcModeloId').value;
+  const motivo    = document.getElementById('rcMotivo').value.trim();
+
+  if (!clienteId || !modeloId) {
+    toast('Selecione o cliente e a modelo', 'error');
+    return;
+  }
+
+  try {
+    const res = await authFetch('/admin/dashboard/restricoes-cliente', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cliente_id: Number(clienteId), modelo_id: Number(modeloId), motivo })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      toast(data.erro || 'Erro ao criar restrição', 'error');
+      return;
+    }
+    toast('Restrição criada com sucesso', 'success');
+    // Limpar formulário
+    ['rcBuscaCliente','rcBuscaModelo','rcMotivo'].forEach(id => { document.getElementById(id).value = ''; });
+    ['rcClienteId','rcModeloId'].forEach(id => { document.getElementById(id).value = ''; });
+    ['rcClienteTag','rcModeloTag'].forEach(id => { document.getElementById(id).style.display = 'none'; });
+    rcCarregar(1);
+  } catch {
+    toast('Erro ao criar restrição', 'error');
+  }
+}
+
+// Autocomplete genérico
+function rcAutocomplete(inputId, sugId, tagId, hiddenId, apiPath, labelFn) {
+  const input  = document.getElementById(inputId);
+  const sug    = document.getElementById(sugId);
+  const tag    = document.getElementById(tagId);
+  const hidden = document.getElementById(hiddenId);
+  if (!input) return;
+
+  let timer;
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (!q) { sug.style.display = 'none'; return; }
+    timer = setTimeout(async () => {
+      try {
+        const res = await authFetch(`/admin/dashboard/${apiPath}?q=${encodeURIComponent(q)}`);
+        const rows = await res.json();
+        if (!rows.length) { sug.style.display = 'none'; return; }
+        sug.innerHTML = rows.map(r => `
+          <div data-id="${r.cliente_id || r.modelo_id}" data-label="${labelFn(r)}"
+            style="padding:10px 14px;cursor:pointer;border-bottom:1px solid #e5e7eb;font-size:13px;color:#111;background:#fff;"
+            onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='#fff'">
+            ${labelFn(r)}
+          </div>`).join('');
+        sug.style.cssText = 'display:block;position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid #d1d5db;border-radius:8px;z-index:9999;max-height:220px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,0.15);';
+        sug.querySelectorAll('div').forEach(el => {
+          el.addEventListener('click', () => {
+            hidden.value = el.dataset.id;
+            input.value  = el.dataset.label;
+            tag.textContent = '✓ ID: ' + el.dataset.id;
+            tag.style.display = 'block';
+            sug.style.display = 'none';
+          });
+        });
+      } catch {}
+    }, 300);
+  });
+
+  document.addEventListener('click', e => {
+    if (!sug.contains(e.target) && e.target !== input) sug.style.display = 'none';
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  rcAutocomplete(
+    'rcBuscaCliente', 'rcSugCliente', 'rcClienteTag', 'rcClienteId',
+    'restricoes-cliente/busca-cliente',
+    r => `${r.email}${r.cliente_nome ? ' — ' + r.cliente_nome : ''} (ID ${r.cliente_id})`
+  );
+  rcAutocomplete(
+    'rcBuscaModelo', 'rcSugModelo', 'rcModeloTag', 'rcModeloId',
+    'restricoes-cliente/busca-modelo',
+    r => `${r.nome_exibicao} (ID ${r.modelo_id})`
+  );
+});
+
+// ========== INIT ==========
+
+document.addEventListener('DOMContentLoaded', () => {
+  pageLoaders.overview();
+  initNotificacoes();
+  document.addEventListener('click', destravarAudioNotificacao, { once: true });
+  document.addEventListener('keydown', destravarAudioNotificacao, { once: true });
+});
+
+// ========== CHAT AGÊNCIA (quem atende no chat-agency) ==========
+
+let _chatters = [];
+
+const CHATTER_MOTIVOS = {
+  desconexao: 'Fechou ou perdeu conexão',
+  botao: 'Botão Sair',
+  admin: 'Encerrado pelo admin'
+};
+
+function chatterDataHora(valor) {
+  if (!valor) return '—';
+  return new Date(valor).toLocaleString('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit'
+  });
+}
+
+function chatterDuracao(segundos) {
+  const minutos = Math.floor(Number(segundos || 0) / 60);
+  const horas = Math.floor(minutos / 60);
+  return horas ? `${horas}h${String(minutos % 60).padStart(2, '0')}` : `${minutos} min`;
+}
+
+let _chAgencias = [];
+
+function chAgParam() {
+  const v = $('chAgenciaFiltro')?.value || '';
+  return v;
+}
+
+async function trocarAgenciaChatters() {
+  await carregarChatters();
+  await Promise.all([carregarChatterSessoes(1), carregarChatterVendas(1)]);
+}
+
+pageLoaders.chatters = async function () {
+  if (!_chAgencias.length) {
+    try {
+      _chAgencias = await fetchJSON('/admin/dashboard/agencias');
+      const opts = _chAgencias.map(a => `<option value="${a.id}">${escapeHtml(a.nome)}</option>`).join('');
+      $('chAgenciaFiltro').innerHTML = '<option value="">Todas as agências</option><option value="sem">Sem agência (equipe geral)</option>' + opts;
+      $('chModalAgencia').innerHTML = '<option value="">Sem agência (equipe geral)</option>' + opts;
+    } catch (_) {}
+  }
+  // Vendas começa no mês atual (horário de São Paulo)
+  if (!$('chVendasDe').value && !$('chVendasAte').value) {
+    const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+    $('chVendasDe').value = hoje.slice(0, 8) + '01';
+    $('chVendasAte').value = hoje;
+  }
+  await carregarChatters();
+  await Promise.all([carregarChatterSessoes(1), carregarChatterVendas(1)]);
+};
+
+function chatterQuem(linha) {
+  return `${escapeHtml(linha.chatter_nome)} <small>(${escapeHtml(linha.chatter_codigo)})</small>`;
+}
+
+async function carregarChatterVendas(pagina = 1) {
+  const params = new URLSearchParams({
+    pagina,
+    de: $('chVendasDe').value,
+    ate: $('chVendasAte').value,
+    chatter_id: $('chVendasPessoa').value,
+    modelo_id: $('chVendasModelo').value,
+    agencia_id: chAgParam()
+  });
+
+  try {
+    const dados = await fetchJSON('/api/admin/chatters/vendas?' + params);
+    const modelo = l => escapeHtml(l.modelo_nome || 'Modelo ' + l.modelo_id);
+    const linhas = (tabela, itens, colunas, html) => {
+      document.querySelector(tabela + ' tbody').innerHTML = itens.length
+        ? itens.map(html).join('')
+        : emptyRow(colunas);
+    };
+
+    $('kpi-chVendasQtd').textContent = dados.total.quantidade;
+    $('kpi-chVendasValor').textContent = money(dados.total.valor);
+
+    linhas('#tableChVendasPessoa', dados.por_pessoa, 4, (p, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${chatterQuem(p)}</td>
+        <td>${p.quantidade}</td>
+        <td><strong>${money(p.valor)}</strong></td>
+      </tr>`);
+
+    linhas('#tableChVendasDia', dados.por_dia, 5, d => `
+      <tr>
+        <td>${d.dia.split('-').reverse().join('/')}</td>
+        <td>${chatterQuem(d)}</td>
+        <td>${modelo(d)}</td>
+        <td>${d.quantidade}</td>
+        <td>${money(d.valor)}</td>
+      </tr>`);
+
+    linhas('#tableChVendas', dados.vendas, 7, v => `
+      <tr>
+        <td>${chatterDataHora(v.pago_em)}</td>
+        <td>${chatterQuem(v)}</td>
+        <td>${modelo(v)}</td>
+        <td>#${v.cliente_id}</td>
+        <td>${chatterDataHora(v.enviado_em)}</td>
+        <td>${escapeHtml(v.metodo_pagamento || '—')}</td>
+        <td>${money(v.valor)}${v.alerta_chargeback
+          ? ' <span class="badge badge-warning" title="Há chargeback de mídia lançado para este cliente nesta modelo">conferir chargeback</span>'
+          : ''}</td>
+      </tr>`);
+
+    const filtro = $('chVendasModelo');
+    const escolhido = filtro.value;
+    filtro.innerHTML = '<option value="">Todas as modelos</option>' +
+      dados.modelos.map(m => `<option value="${m.id}">${escapeHtml(m.nome || 'Modelo ' + m.id)}</option>`).join('');
+    filtro.value = escolhido;
+
+    buildPagination('chVendasPaginacao', dados.pagina, dados.total_paginas, 'carregarChatterVendas');
+  } catch (err) {
+    toast('Erro ao carregar as vendas: ' + err.message, 'error');
+  }
+}
+
+async function carregarChatters() {
+  try {
+    const { chatters } = await fetchJSON('/api/admin/chatters?agencia_id=' + encodeURIComponent(chAgParam()));
+    _chatters = chatters;
+
+    document.querySelector('#tableChatters tbody').innerHTML = chatters.length
+      ? chatters.map(c => `
+          <tr>
+            <td><strong>${escapeHtml(c.codigo)}</strong></td>
+            <td>${escapeHtml(c.nome)}</td>
+            <td>${escapeHtml(c.agencia_nome || 'Equipe geral')}</td>
+            <td>${c.ativo ? badgeStatus('ativo') : '<span class="badge badge-muted">inativo</span>'}</td>
+            <td>${chatterDataHora(c.ultima_entrada)}</td>
+            <td>
+              <button class="btn btn-sm btn-primary" onclick="abrirModalChatter(${c.id})">Editar</button>
+              <button class="btn btn-sm ${c.ativo ? 'btn-danger' : ''}" onclick="alternarChatter(${c.id})">${c.ativo ? 'Desativar' : 'Reativar'}</button>
+            </td>
+          </tr>`).join('')
+      : emptyRow(6);
+
+    for (const filtro of [$('chSessoesPessoa'), $('chVendasPessoa')]) {
+      const escolhido = filtro.value;
+      filtro.innerHTML = '<option value="">Toda a equipe</option>' +
+        chatters.map(c => `<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('');
+      filtro.value = escolhido;
+    }
+  } catch (err) {
+    toast('Erro ao carregar a equipe: ' + err.message, 'error');
+  }
+}
+
+function chatterDiaBR(dia) {
+  const [a, m, d] = dia.split('-');
+  return `${d}/${m}/${a}`;
+}
+
+function chatterHora(valor) {
+  return valor ? new Date(valor).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }) : '—';
+}
+
+function chatterToggleDia(id) {
+  document.querySelectorAll(`tr[data-det="${id}"]`).forEach(tr => { tr.style.display = tr.style.display === 'none' ? '' : 'none'; });
+  const seta = document.getElementById(`chSeta-${id}`);
+  if (seta) seta.textContent = seta.textContent === '▶' ? '▼' : '▶';
+}
+
+async function carregarChatterSessoes() {
+  // padrão: mês atual (horário de São Paulo)
+  if (!$('chSessoesDe').value && !$('chSessoesAte').value) {
+    const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+    $('chSessoesDe').value = hoje.slice(0, 8) + '01';
+    const [a, m] = hoje.split('-').map(Number);
+    $('chSessoesAte').value = hoje.slice(0, 8) + String(new Date(a, m, 0).getDate()).padStart(2, '0');
+  }
+  const params = new URLSearchParams({
+    de: $('chSessoesDe').value,
+    ate: $('chSessoesAte').value,
+    chatter_id: $('chSessoesPessoa').value,
+    modelo_id: $('chSessoesModelo').value,
+    agencia_id: chAgParam()
+  });
+
+  try {
+    const dados = await fetchJSON('/api/admin/chatters/sessoes-resumo?' + params);
+
+    document.querySelector('#tableChatterSessoes tbody').innerHTML = dados.dias.length
+      ? dados.dias.map((d, idx) => {
+          const id = `${d.dia}-${d.chatter_id}`;
+          const detalhes = d.sessoes.map(s => `
+            <tr data-det="${id}" style="display:none;background:rgba(124,58,237,.05);">
+              <td></td>
+              <td colspan="2" style="padding-left:24px;">↳ ${escapeHtml(s.modelo_nome)}</td>
+              <td>${chatterHora(s.entrou_em)} → ${s.saiu_em ? chatterHora(s.saiu_em) : '<span class="badge badge-success">no chat agora</span>'}</td>
+              <td colspan="2">${escapeHtml(CHATTER_MOTIVOS[s.motivo_saida] || '—')}</td>
+              <td>${chatterDuracao(s.segundos)}</td>
+            </tr>`).join('');
+          return `
+            <tr style="cursor:pointer;" onclick="chatterToggleDia('${id}')">
+              <td><span id="chSeta-${id}">▶</span></td>
+              <td>${chatterDiaBR(d.dia)}</td>
+              <td>${escapeHtml(d.chatter_nome)} <small>(${escapeHtml(d.chatter_codigo)})</small></td>
+              <td>${d.modelos} modelo(s)</td>
+              <td>${chatterHora(d.primeira_entrada)}</td>
+              <td>${d.ultima_saida ? chatterHora(d.ultima_saida) : '<span class="badge badge-success">no chat agora</span>'}</td>
+              <td><strong>${chatterDuracao(d.segundos)}</strong></td>
+            </tr>${detalhes}`;
+        }).join('')
+      : emptyRow(7);
+
+    $('chResumoTitulo').textContent =
+      `Resumo do dia ${chatterDiaBR(dados.de)} ao dia ${chatterDiaBR(dados.ate)} (${dados.dias_periodo} dias)`;
+    document.querySelector('#tableChatterResumo tbody').innerHTML = dados.resumo.length
+      ? dados.resumo.map(r => `
+          <tr>
+            <td>${escapeHtml(r.chatter_nome)} <small>(${escapeHtml(r.chatter_codigo)})</small></td>
+            <td>${r.dias_trabalhados}</td>
+            <td>${r.dias_nao_trabalhados}</td>
+            <td>${chatterDuracao(r.segundos_total)}</td>
+            <td><strong>${r.dias_trabalhados ? chatterDuracao(r.media_segundos) : '—'}</strong></td>
+          </tr>`).join('')
+      : emptyRow(5);
+
+    const filtro = $('chSessoesModelo');
+    {
+      try {
+        const lista = await fetchJSON('/api/admin/chatters/sessoes?pagina=1&agencia_id=' + encodeURIComponent(chAgParam()));
+        filtro.innerHTML = '<option value="">Todas as modelos</option>' +
+          lista.modelos.map(m => `<option value="${m.id}">${escapeHtml(m.nome || 'Modelo ' + m.id)}</option>`).join('');
+      } catch (_) {}
+    }
+  } catch (err) {
+    toast('Erro ao carregar o registro: ' + err.message, 'error');
+
+  }
+}
+
 function abrirModalChatter(id) {
   const form = $('formChatter');
   const pessoa = _chatters.find(c => c.id === id);
