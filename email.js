@@ -392,6 +392,51 @@ async function enviarEmailNotificacaoContratoAssinado({ nomeCompleto, nomeExibic
 }
 
 // ─────────────────────────────────────────────────────────────
+// NOTIFICAÇÃO INTERNA: novo pedido de saque → admin
+// Destinatário definido em ALERTA_SAQUE_EMAIL no .env (sem ela, não envia)
+// ─────────────────────────────────────────────────────────────
+
+function _escHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+async function enviarEmailAlertaSaque({ saqueId, modeloId, nomeModelo, valor, taxa, valorTransferir, pgtoTipo }) {
+  const destino = process.env.ALERTA_SAQUE_EMAIL;
+  if (!destino) {
+    console.warn("[Saque] ALERTA_SAQUE_EMAIL não definida — email de alerta não enviado.");
+    return;
+  }
+  const nome = _escHtml(nomeModelo || `Modelo #${modeloId}`);
+
+  const { error } = await resend.emails.send({
+    from: "Velvet <contato@velvet.lat>",
+    to: destino,
+    subject: `💸 Novo pedido de saque — ${nomeModelo || `Modelo #${modeloId}`} — ${_fmtBRL(valor)}`,
+    html: wrapEmail(`
+      <h2 style="margin:0 0 6px;color:#6f42c1;text-align:center;font-size:21px;">💸 Novo pedido de saque</h2>
+      <p style="text-align:center;margin:0 0 24px;color:#7a6a9a;font-size:14px;">
+        Uma modelo acabou de solicitar um saque
+      </p>
+
+      ${_secao("Detalhes do pedido", "💸", [
+        _row("Modelo", nome),
+        _row("ID da modelo", _escHtml(modeloId)),
+        _row("Pedido nº", _escHtml(saqueId)),
+        _row("Valor solicitado", _fmtBRL(valor)),
+        _row("Taxa", Number(taxa) > 0 ? _fmtBRL(taxa) : "Gratuito"),
+        _row("Valor a transferir", _fmtBRL(valorTransferir)),
+        _row("Forma de pagamento", _escHtml((pgtoTipo || "pix").toUpperCase())),
+        _row("Solicitado em", _fmtData(new Date())),
+      ])}
+
+      ${btnPrimary("https://velvet.lat/admin", "Abrir painel admin")}
+    `)
+  });
+
+  if (error) throw new Error(JSON.stringify(error));
+}
+
+// ─────────────────────────────────────────────────────────────
 // EMAIL DE VERIFICAÇÃO DE ENDEREÇO DE EMAIL
 // ─────────────────────────────────────────────────────────────
 async function enviarEmailVerificacao(email, nomeCompleto, token) {
@@ -1138,6 +1183,7 @@ module.exports = {
   enviarEmailBoasVindasModelo,
   enviarEmailContratoModelos,
   enviarEmailNotificacaoContratoAssinado,
+  enviarEmailAlertaSaque,
   enviarEmailVerificacao,
   enviarEmailOTP,
   enviarFaturaVIP,

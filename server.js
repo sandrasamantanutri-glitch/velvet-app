@@ -7315,6 +7315,12 @@ app.post("/api/modelo/sacar", authModelo, async (req, res) => {
       mensagem:     `Valor: ${fmtBRL(valorNum)}${taxaSaque > 0 ? ` (taxa ${fmtBRL(taxaSaque)})` : ' (gratuito)'}`,
     });
 
+    // Alerta por email (fora da plataforma) — não bloqueia nem derruba o saque se falhar
+    require("./email").enviarEmailAlertaSaque({
+      saqueId, modeloId: mid, nomeModelo, valor: valorNum, taxa: taxaSaque,
+      valorTransferir: valorNum - taxaSaque, pgtoTipo: banc.tipo || 'pix'
+    }).catch(e => console.error("[Saque] Falha ao enviar email de alerta:", e.message));
+
     res.json({ ok: true, saque_id: saqueId, taxa_saque: taxaSaque, valor_transferir: valorNum - taxaSaque });
   } catch (err) {
     console.error("Erro /api/modelo/sacar:", err);
