@@ -11280,7 +11280,12 @@ if (Number.isNaN(dataAceite.getTime())) {
       [cliente_id, modeloIdNum]
     );
 
-    if (vipAnteriorRes.rowCount === 0 && !pixConfig.pix_vip_primeira_vez) {
+    // REGRA INATIVADA (liberado PIX desde a 1ª assinatura para todas as modelos).
+    // Para reativar em caso de problema: BLOQUEAR_PIX_PRIMEIRA_ASSINATURA=true no .env e reiniciar.
+    // O veto por modelo continua valendo (pix_vip no dash admin).
+    const BLOQUEAR_PIX_PRIMEIRA_ASSINATURA = process.env.BLOQUEAR_PIX_PRIMEIRA_ASSINATURA === "true";
+
+    if (BLOQUEAR_PIX_PRIMEIRA_ASSINATURA && vipAnteriorRes.rowCount === 0 && !pixConfig.pix_vip_primeira_vez) {
       await client.query("ROLLBACK");
       return res.status(403).json({
         error: "PIX disponível apenas para renovação VIP. Para a primeira assinatura, utilize cartão de crédito, ou peça autorização para cobrança via PIX ao suporte.",
