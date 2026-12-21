@@ -117,7 +117,7 @@
       const r = await fetch('/api/convite-agencia/' + encodeURIComponent(codigo));
       if (!r.ok) throw new Error();
       const d = await r.json();
-      $('selo').textContent = 'Convite da agência ' + d.agencia; $('selo').style.display = 'inline-block';
+      $('selo').textContent = 'Convite da Agência ' + d.agencia; $('selo').style.display = 'inline-block';
       $('sub').textContent = 'Preencha seus dados para começar. Depois você envia seus documentos para validar a conta.';
       etapa(1);
     } catch (_) {
