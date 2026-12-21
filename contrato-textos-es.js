@@ -82,7 +82,8 @@ const esBlocks = [
   ["i", "e) viole derechos de autor, marcas u otros derechos de propiedad intelectual de terceros;"],
   ["i", "f) se obtenga mediante fraude, coacción, amenaza o ausencia de consentimiento válido;"],
   ["i", "g) identifique o exponga datos personales de terceros sin autorización;"],
-  ["i", "h) simule o involucre material relacionado con abuso sexual infantil (CSAM), aunque sea ficticio."],
+  ["i", "h) simule o involucre material relacionado con abuso sexual infantil (CSAM), aunque sea ficticio;"],
+  ["i", "i) sea de naturaleza explícita, incluido el contenido pornográfico o sexualmente explícito, aunque sea consensual y involucre únicamente a mayores de 18 años."],
 
   ["s", "8. RESPONSABILIDAD POR EL CONTENIDO, MODERACIÓN Y NOTICE AND TAKEDOWN"],
   ["p", "8.1. El/la Creador/a es exclusivamente responsable de todo el Contenido que publique, incluida su licitud, veracidad y conformidad con este Contrato y la legislación aplicable."],

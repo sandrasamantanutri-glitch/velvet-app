@@ -82,7 +82,8 @@ const enBlocks = [
   ["i", "e) violates copyright, trademarks or other intellectual property rights of third parties;"],
   ["i", "f) is obtained through fraud, coercion, threat or absence of valid consent;"],
   ["i", "g) identifies or exposes personal data of third parties without authorization;"],
-  ["i", "h) simulates or involves material related to child sexual abuse (CSAM), even if fictional."],
+  ["i", "h) simulates or involves material related to child sexual abuse (CSAM), even if fictional;"],
+  ["i", "i) is explicit in nature, including pornographic or sexually explicit content, even if consensual and involving only persons over 18."],
 
   ["s", "8. RESPONSIBILITY FOR CONTENT, MODERATION AND NOTICE AND TAKEDOWN"],
   ["p", "8.1. The Creator is solely responsible for all Content they publish, including its lawfulness, accuracy and compliance with this Agreement and applicable law."],

@@ -2384,9 +2384,9 @@ window.AGENCY_I18N_DICT = {
 "en": "🔒 Private",
 "es": "🔒 Privado"
 },
-"🔒 Privado — pode exigir validação de identidade do assinante VIP": {
-"en": "🔒 Private — may require identity verification of the VIP subscriber",
-"es": "🔒 Privado — puede exigir validación de identidad del suscriptor VIP"
+"🔒 Privado — sujeito aos Termos de Uso; pode exigir validação de identidade do assinante VIP": {
+"en": "🔒 Private — subject to the Terms of Use; may require identity verification of the VIP subscriber",
+"es": "🔒 Privado — sujeto a los Términos de Uso; puede exigir validación de identidad del suscriptor VIP"
 },
 "🔥 Premium — conteúdo exclusivo": {
 "en": "🔥 Premium — exclusive content",

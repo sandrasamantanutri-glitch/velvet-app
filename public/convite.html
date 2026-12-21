@@ -4,11 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Convite — Velvet</title>
+  <title data-i18n="convite.page_title">Convite — Velvet</title>
   <link rel="icon" type="image/x-icon" href="/assets/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16x16.png">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <script src="/i18n.js"></script>
   <style>
     *{box-sizing:border-box}
     body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
@@ -35,63 +36,53 @@
 </head>
 <body>
 <div class="box">
+  <select id="languageSwitcher" aria-label="Language" style="width:auto;margin:0 0 6px auto;display:block;padding:6px 10px;font-size:12px;border-radius:10px">
+    <option value="pt">Português</option>
+    <option value="en">English</option>
+    <option value="es">Español</option>
+  </select>
   <div class="topo">
     <img src="/assets/velvet.webp" class="logo" alt="Velvet">
     <span class="selo" id="selo" style="display:none"></span>
-    <h1>Criar conta de modelo</h1>
-    <p class="sub" id="sub">Verificando convite...</p>
+    <h1 data-i18n="convite.titulo">Criar conta de modelo</h1>
+    <p class="sub" id="sub" data-i18n="convite.verificando">Verificando convite...</p>
   </div>
 
   <div id="invalido" class="hidden">
-    <div class="err" style="display:block">Este convite é inválido ou foi substituído. Peça um novo link à sua agência.</div>
+    <div class="err" style="display:block" data-i18n="convite.invalido">Este convite é inválido ou foi substituído. Peça um novo link à sua agência.</div>
   </div>
 
   <!-- 1: email -->
   <form id="s1" class="hidden">
-    <label>Email</label>
+    <label data-i18n="convite.email">Email</label>
     <input type="email" id="email" required autocomplete="email">
-    <button type="submit">Enviar código de verificação</button>
+    <button type="submit" data-i18n="convite.enviar_codigo">Enviar código de verificação</button>
   </form>
 
   <!-- 2: código -->
   <form id="s2" class="hidden">
-    <label id="infoOtp">Código enviado para o seu email</label>
+    <label id="infoOtp" data-i18n="convite.codigo_label">Código enviado para o seu email</label>
     <input type="text" id="otp" inputmode="numeric" maxlength="6" placeholder="000000" required>
-    <button type="submit">Verificar código</button>
+    <button type="submit" data-i18n="convite.verificar_codigo">Verificar código</button>
   </form>
 
   <!-- 3: dados -->
   <form id="s3" class="hidden">
-    <label>Nome completo</label>
+    <label data-i18n="convite.nome">Nome completo</label>
     <input type="text" id="nome" required autocomplete="name">
-    <label>Data de nascimento</label>
+    <label data-i18n="convite.nascimento">Data de nascimento</label>
     <input type="date" id="nasc" required>
-    <label>País</label>
-    <select id="pais" required>
-      <option value="">Selecione seu país</option>
-      <option value="BR">Brasil</option><option value="PT">Portugal</option>
-      <option value="CO">Colômbia</option><option value="AR">Argentina</option>
-      <option value="CL">Chile</option><option value="MX">México</option>
-      <option value="PE">Peru</option><option value="UY">Uruguai</option>
-      <option value="VE">Venezuela</option><option value="ES">Espanha</option>
-      <option value="US">Estados Unidos</option><option value="GB">Reino Unido</option>
-      <option value="DE">Alemanha</option><option value="FR">França</option>
-      <option value="IT">Itália</option><option value="NL">Holanda</option>
-      <option value="CH">Suíça</option><option value="SE">Suécia</option>
-      <option value="NO">Noruega</option><option value="AU">Austrália</option>
-      <option value="CA">Canadá</option><option value="JP">Japão</option>
-      <option value="outro">Outro</option>
-    </select>
-    <label>Senha</label>
+    <label data-i18n="convite.pais">País</label>
+    <select id="pais" required></select>
+    <label data-i18n="convite.senha">Senha</label>
     <input type="password" id="senha" minlength="6" required autocomplete="new-password">
-    <label>Repetir senha</label>
+    <label data-i18n="convite.repetir_senha">Repetir senha</label>
     <input type="password" id="senha2" minlength="6" required autocomplete="new-password">
     <div class="legal">
       <input type="checkbox" id="idade" required>
-      <span>Declaro ter mais de <strong>18 anos</strong> e concordo com os
-        <a href="/terms.html" target="_blank">Termos e Condições de Uso</a>.</span>
+      <span><span data-i18n="convite.legal_1">Declaro ter mais de </span><strong data-i18n="convite.legal_2">18 anos</strong><span data-i18n="convite.legal_3"> e concordo com os </span><a href="/terms.html" target="_blank" data-i18n="convite.legal_4">Termos e Condições de Uso</a><span data-i18n="convite.legal_5">.</span></span>
     </div>
-    <button type="submit">Criar conta de modelo</button>
+    <button type="submit" data-i18n="convite.criar_conta">Criar conta de modelo</button>
   </form>
 
   <div class="err" id="err"></div>
@@ -102,36 +93,76 @@
   const $ = id => document.getElementById(id);
   let preToken = null;
 
-  function erro(msg) { const e = $('err'); e.textContent = msg || ''; e.style.display = msg ? 'block' : 'none'; }
+  // Estado dos textos dinâmicos, re-renderizados quando o idioma muda
+  const estado = { agencia: null, convite: 'verificando', otpEmail: null, erroKey: null, erroMsg: null };
+  const PAISES = ['BR','PT','CO','AR','CL','MX','PE','UY','VE','ES','US','GB','DE','FR','IT','NL','CH','SE','NO','AU','CA','JP'];
+
+  function montarPaises() {
+    const sel = $('pais'), atual = sel.value;
+    const nomes = new Intl.DisplayNames([getCurrentLanguage()], { type: 'region' });
+    sel.innerHTML = '';
+    const add = (v, txt) => { const o = document.createElement('option'); o.value = v; o.textContent = txt; sel.appendChild(o); };
+    add('', t('convite.selecione_pais'));
+    PAISES.forEach(c => add(c, nomes.of(c)));
+    add('outro', t('convite.outro'));
+    sel.value = atual;
+  }
+
+  function renderDinamico() {
+    document.documentElement.lang = getCurrentLanguage();
+    document.title = t('convite.page_title');
+    montarPaises();
+    if (estado.agencia) $('selo').textContent = t('convite.selo').replace('{agencia}', estado.agencia);
+    if (estado.convite === 'ok') $('sub').textContent = t('convite.sub_ok');
+    if (estado.otpEmail) $('infoOtp').textContent = t('convite.codigo_enviado').replace('{email}', estado.otpEmail);
+    if (estado.erroKey) $('err').textContent = t(estado.erroKey);
+  }
+
+  function erro(msg, key) {
+    const e = $('err');
+    estado.erroKey = key || null;
+    e.textContent = key ? t(key) : (msg || '');
+    e.style.display = (key || msg) ? 'block' : 'none';
+  }
   function etapa(n) { ['s1', 's2', 's3'].forEach((id, i) => $(id).classList.toggle('hidden', i + 1 !== n)); erro(''); }
   async function post(url, body) {
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.erro || d.error || 'Erro. Tente novamente.');
+    if (!r.ok) throw new Error(d.erro || d.error || t('convite.erro_generico'));
     return d;
   }
   function fingerprint() { return btoa(navigator.userAgent + screen.width + screen.height + new Date().getTimezoneOffset()); }
 
-  (async () => {
+  document.addEventListener('DOMContentLoaded', async () => {
+    await whenI18nReady();
+    renderDinamico();
+    window.addEventListener('languageChanged', renderDinamico);
+
     try {
       const r = await fetch('/api/convite-agencia/' + encodeURIComponent(codigo));
       if (!r.ok) throw new Error();
       const d = await r.json();
-      $('selo').textContent = 'Convite da Agência ' + d.agencia; $('selo').style.display = 'inline-block';
-      $('sub').textContent = 'Preencha seus dados para começar. Depois você envia seus documentos para validar a conta.';
+      estado.agencia = d.agencia; estado.convite = 'ok';
+      $('selo').style.display = 'inline-block';
+      $('sub').removeAttribute('data-i18n');
+      renderDinamico();
       etapa(1);
     } catch (_) {
+      estado.convite = 'invalido';
+      $('sub').removeAttribute('data-i18n');
       $('sub').textContent = '';
       $('invalido').classList.remove('hidden');
     }
-  })();
+  });
 
   $('s1').addEventListener('submit', async e => {
     e.preventDefault();
     const btn = e.target.querySelector('button'); btn.disabled = true;
     try {
       await post('/api/pre-registro/enviar-codigo', { email: $('email').value.trim() });
-      $('infoOtp').textContent = 'Código enviado para ' + $('email').value.trim() + ' (veja também o spam)';
+      estado.otpEmail = $('email').value.trim();
+      $('infoOtp').removeAttribute('data-i18n');
+      renderDinamico();
       etapa(2);
     } catch (err) { erro(err.message); }
     btn.disabled = false;
@@ -150,7 +181,7 @@
 
   $('s3').addEventListener('submit', async e => {
     e.preventDefault();
-    if ($('senha').value !== $('senha2').value) return erro('As senhas não coincidem.');
+    if ($('senha').value !== $('senha2').value) return erro('', 'convite.senhas_diferentes');
     const btn = e.target.querySelector('button'); btn.disabled = true;
     try {
       const d = await post('/api/register', {

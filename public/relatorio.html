@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Painel Financeiro | Velvet</title>
+<title data-i18n="relfin.page_title">Painel Financeiro | Velvet</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
@@ -299,49 +299,49 @@ body {
     <div class="sidebar-user">
       <div class="avatar-sm" id="avatarEl">M</div>
       <div class="sidebar-user-info">
-        <div class="name" id="userNameEl">Modelo</div>
-        <div class="role">Painel Financeiro</div>
+        <div class="name" id="userNameEl" data-i18n="relfin.modelo">Modelo</div>
+        <div class="role" data-i18n="relfin.role_painel">Painel Financeiro</div>
       </div>
     </div>
     <nav class="sidebar-nav">
-      <div class="nav-label">Visão Geral</div>
+      <div class="nav-label" data-nav="visao" data-i18n="relfin.nav_visao">Visão Geral</div>
       <a class="nav-item active" onclick="showSection('geral')">
-        <i class="bi bi-grid-1x2-fill"></i> Geral
+        <i class="bi bi-grid-1x2-fill"></i> <span data-i18n="relfin.nav_geral">Geral</span>
       </a>
-      <div class="nav-label">Receitas</div>
+      <div class="nav-label" data-nav="receitas" data-i18n="relfin.nav_receitas">Receitas</div>
       <a class="nav-item" onclick="showSection('pix')">
-        <i class="bi bi-qr-code-scan"></i> Ganhos PIX
+        <i class="bi bi-qr-code-scan"></i> <span data-i18n="relfin.nav_pix">Ganhos PIX</span>
       </a>
       <a class="nav-item" onclick="showSection('cartao')">
-        <i class="bi bi-credit-card-2-front"></i> Ganhos Cartão
+        <i class="bi bi-credit-card-2-front"></i> <span data-i18n="relfin.nav_cartao">Ganhos Cartão</span>
       </a>
       <a class="nav-item" onclick="showSection('chargebacks')">
-        <i class="bi bi-exclamation-triangle"></i> Chargebacks
+        <i class="bi bi-exclamation-triangle"></i> <span data-i18n="relfin.nav_chargebacks">Chargebacks</span>
       </a>
       <a class="nav-item" onclick="showSection('faturamento')">
-        <i class="bi bi-receipt"></i> Faturamento
+        <i class="bi bi-receipt"></i> <span data-i18n="relfin.nav_faturamento">Faturamento</span>
       </a>
-      <div class="nav-label">Saques</div>
+      <div class="nav-label" data-nav="saques" data-i18n="relfin.nav_saques">Saques</div>
       <a class="nav-item" onclick="showSection('meubanco')">
-        <i class="bi bi-bank2"></i> Solicitar Saque
+        <i class="bi bi-bank2"></i> <span data-i18n="relfin.nav_solicitar">Solicitar Saque</span>
       </a>
       <a class="nav-item" onclick="showSection('saques')">
-        <i class="bi bi-arrow-up-circle"></i> Histórico de Saques
+        <i class="bi bi-arrow-up-circle"></i> <span data-i18n="relfin.nav_historico">Histórico de Saques</span>
       </a>
       <a class="nav-item" onclick="showSection('dadosbancarios')">
-        <i class="bi bi-credit-card-2-back"></i> Dados Bancários
+        <i class="bi bi-credit-card-2-back"></i> <span data-i18n="relfin.nav_dados">Dados Bancários</span>
       </a>
-      <div class="nav-label">Análise</div>
+      <div class="nav-label" data-nav="analise" data-i18n="relfin.nav_analise">Análise</div>
       <a class="nav-item" onclick="showSection('trafego')">
-        <i class="bi bi-bar-chart-line"></i> Tráfego
+        <i class="bi bi-bar-chart-line"></i> <span data-i18n="relfin.nav_trafego">Tráfego</span>
       </a>
       <a class="nav-item" onclick="showSection('assinantes')">
-        <i class="bi bi-people-fill"></i> Assinantes
+        <i class="bi bi-people-fill"></i> <span data-i18n="relfin.nav_assinantes">Assinantes</span>
       </a>
     </nav>
     <div class="sidebar-footer">
       <button class="btn-logout" onclick="window.location.href='/areaUsuario.html'">
-        <i class="bi bi-arrow-left"></i> Voltar
+        <i class="bi bi-arrow-left"></i> <span data-i18n="relfin.voltar">Voltar</span>
       </button>
     </div>
   </aside>
@@ -352,8 +352,8 @@ body {
     <!-- GERAL -->
     <div class="section active" id="secGeral">
       <div class="page-header">
-        <h1>Visão Geral</h1>
-        <p>Resumo financeiro e métricas do seu perfil</p>
+        <h1 data-i18n="relfin.nav_visao">Visão Geral</h1>
+        <p data-i18n="relfin.p_geral">Resumo financeiro e métricas do seu perfil</p>
       </div>
       <div id="geralContent"><div class="spin-wrap"><div class="spin"></div></div></div>
     </div>
@@ -361,8 +361,8 @@ body {
     <!-- PIX -->
     <div class="section" id="secPix">
       <div class="page-header">
-        <h1>Ganhos do Mês — PIX</h1>
-        <p>Transações pagas via PIX</p>
+        <h1 data-i18n="relfin.h_pix">Ganhos do Mês — PIX</h1>
+        <p data-i18n="relfin.p_pix">Transações pagas via PIX</p>
       </div>
       <div id="pixContent"><div class="spin-wrap"><div class="spin"></div></div></div>
     </div>
@@ -370,8 +370,8 @@ body {
     <!-- CARTÃO -->
     <div class="section" id="secCartao">
       <div class="page-header">
-        <h1>Ganhos do Mês — Cartão</h1>
-        <p>Transações pagas via cartão de crédito</p>
+        <h1 data-i18n="relfin.h_cartao">Ganhos do Mês — Cartão</h1>
+        <p data-i18n="relfin.p_cartao">Transações pagas via cartão de crédito</p>
       </div>
       <div id="cartaoContent"><div class="spin-wrap"><div class="spin"></div></div></div>
     </div>
@@ -379,8 +379,8 @@ body {
     <!-- MEU BANCO -->
     <div class="section" id="secMeubanco">
       <div class="page-header">
-        <h1>Solicitar Saque</h1>
-        <p>Saldo disponível e valores aguardando liberação</p>
+        <h1 data-i18n="relfin.nav_solicitar">Solicitar Saque</h1>
+        <p data-i18n="relfin.p_meubanco">Saldo disponível e valores aguardando liberação</p>
       </div>
       <div id="meubancoContent"><div class="spin-wrap"><div class="spin"></div></div></div>
     </div>
@@ -398,8 +398,8 @@ body {
     <!-- CHARGEBACKS -->
     <div class="section" id="secChargebacks">
       <div class="page-header">
-        <h1>Chargebacks</h1>
-        <p>Reembolsos e estornos registrados</p>
+        <h1 data-i18n="relfin.nav_chargebacks">Chargebacks</h1>
+        <p data-i18n="relfin.p_chargebacks">Reembolsos e estornos registrados</p>
       </div>
       <div id="chargebackContent"><div class="spin-wrap"><div class="spin"></div></div></div>
     </div>
@@ -407,8 +407,8 @@ body {
     <!-- DADOS BANCÁRIOS -->
     <div class="section" id="secDadosbancarios">
       <div class="page-header">
-        <h1>Dados Bancários</h1>
-        <p>Dados aprovados para saque e solicitações de alteração</p>
+        <h1 data-i18n="relfin.nav_dados">Dados Bancários</h1>
+        <p data-i18n="relfin.p_dados">Dados aprovados para saque e solicitações de alteração</p>
       </div>
       <div id="dadosbancariosContent"><div class="spin-wrap"><div class="spin"></div></div></div>
     </div>
@@ -416,8 +416,8 @@ body {
     <!-- TRÁFEGO -->
     <div class="section" id="secTrafego">
       <div class="page-header">
-        <h1>Tráfego</h1>
-        <p>Acessos ao seu perfil por origem</p>
+        <h1 data-i18n="relfin.nav_trafego">Tráfego</h1>
+        <p data-i18n="relfin.p_trafego">Acessos ao seu perfil por origem</p>
       </div>
       <div id="trafegoContent"><div class="spin-wrap"><div class="spin"></div></div></div>
     </div>
@@ -425,8 +425,8 @@ body {
     <!-- ASSINANTES -->
     <div class="section" id="secAssinantes">
       <div class="page-header">
-        <h1>Assinantes</h1>
-        <p>Ativações de assinatura por dia</p>
+        <h1 data-i18n="relfin.nav_assinantes">Assinantes</h1>
+        <p data-i18n="relfin.p_assinantes">Ativações de assinatura por dia</p>
       </div>
       <div id="assinantesContent"><div class="spin-wrap"><div class="spin"></div></div></div>
     </div>
@@ -443,10 +443,22 @@ if (!token) { window.location.href = '/'; }
 let loadedSections = new Set();
 let trafegoChart = null;
 
-const fmt = v => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmtDate = d => d ? new Date(d).toLocaleDateString('pt-BR') : '—';
-const MON = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-const MONFULL = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+// ── i18n ─────────────────────────────────────────────────────────────
+const LOC = () => ({ pt: 'pt-BR', en: 'en-GB', es: 'es-ES' }[getCurrentLanguage()] || 'pt-BR');
+const rt = k => t('relfin.' + k);
+const rtf = (k, vars) => Object.entries(vars || {}).reduce((acc, [n, v]) => acc.split('{' + n + '}').join(v), rt(k));
+const tipoLabel = x => x === 'midia' ? rt('tipo_midia') : x === 'assinatura' ? rt('tipo_assinatura') : (x || '—');
+const contaTipoLabel = x => x === 'corrente' ? rt('ct_corrente') : x === 'poupança' ? rt('ct_poupanca') : (x || '—');
+let MON = [], MONFULL = [];
+function buildMonthNames() {
+  const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
+  const f = o => Array.from({ length: 12 }, (_, i) => cap(new Intl.DateTimeFormat(LOC(), { month: o, timeZone: 'UTC' }).format(new Date(Date.UTC(2000, i, 1)))).replace('.', ''));
+  MON = f('short'); MONFULL = f('long');
+}
+buildMonthNames();
+
+const fmt = v => 'R$ ' + Number(v || 0).toLocaleString(LOC(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtDate = d => d ? new Date(d).toLocaleDateString(LOC()) : '—';
 
 function currentYM() {
   const p = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit' }).formatToParts(new Date());
@@ -512,10 +524,10 @@ let painelRestrito = false;
       if (SECOES_RESTRITAS.some(n => oc.includes(`'${n}'`))) el.style.display = 'none';
     });
     document.querySelectorAll('.sidebar-nav .nav-label').forEach(el => {
-      const t = el.textContent.trim();
-      if (t === 'Receitas') el.style.display = 'none';
-      if (t === 'Saques') el.textContent = 'Conta';
+      if (el.dataset.nav === 'receitas') el.style.display = 'none';
+      if (el.dataset.nav === 'saques') el.setAttribute('data-i18n', 'relfin.nav_conta');
     });
+    whenI18nReady().then(() => applyTranslations());
     const ativa = document.querySelector('.section.active');
     if (ativa && SECOES_RESTRITAS.some(n => secMap[n] === ativa.id)) showSection('geral');
   } catch (e) { console.error('acesso painel', e); }
@@ -542,7 +554,7 @@ async function loadSection(name) {
   } catch(e) {
     console.error('Erro', name, e);
     const el = document.getElementById(errMap[name]);
-    if (el) el.innerHTML = `<div class="empty-st"><i class="bi bi-exclamation-triangle" style="color:var(--hold)"></i><p>Erro ao carregar. Tente novamente.</p></div>`;
+    if (el) el.innerHTML = `<div class="empty-st"><i class="bi bi-exclamation-triangle" style="color:var(--hold)"></i><p>${rt('erro_carregar')}</p></div>`;
   }
 }
 
@@ -563,32 +575,32 @@ async function loadGeral() {
     <div class="cards-grid">
       <div class="sc ${d.disponivel < 0 ? 'red' : 'green'}">
         <div class="sc-icon"><i class="bi bi-cash-stack"></i></div>
-        <div class="sc-lbl"><i class="bi bi-circle-fill" style="color:${d.disponivel < 0 ? 'var(--danger,#ef4444)' : 'var(--ok)'};font-size:.45rem"></i> Saldo Atual</div>
+        <div class="sc-lbl"><i class="bi bi-circle-fill" style="color:${d.disponivel < 0 ? 'var(--danger,#ef4444)' : 'var(--ok)'};font-size:.45rem"></i> ${rt('saldo_atual')}</div>
         <div class="sc-val" style="color:${d.disponivel < 0 ? 'var(--danger,#ef4444)' : 'var(--ok)'}">${fmt(d.disponivel)}</div>
-        <div class="sc-sub">${d.disponivel < 0 ? 'Saldo negativo — chargeback pendente' : 'Disponível agora'}</div>
+        <div class="sc-sub">${d.disponivel < 0 ? rt('saldo_negativo') : rt('disponivel_agora')}</div>
       </div>
       <div class="sc amber">
         <div class="sc-icon"><i class="bi bi-hourglass-split"></i></div>
-        <div class="sc-lbl"><i class="bi bi-circle-fill" style="color:var(--hold);font-size:.45rem"></i> Saldo a Liberar</div>
+        <div class="sc-lbl"><i class="bi bi-circle-fill" style="color:var(--hold);font-size:.45rem"></i> ${rt('saldo_liberar')}</div>
         <div class="sc-val" style="color:var(--hold)">${fmt(d.pendente)}</div>
-        <div class="sc-sub">Aguardando liberação</div>
+        <div class="sc-sub">${rt('aguardando_lib')}</div>
       </div>
       <div class="sc blue">
         <div class="sc-icon"><i class="bi bi-people-fill"></i></div>
-        <div class="sc-lbl"><i class="bi bi-circle-fill" style="color:var(--pix);font-size:.45rem"></i> Assinantes Ativos</div>
+        <div class="sc-lbl"><i class="bi bi-circle-fill" style="color:var(--pix);font-size:.45rem"></i> ${rt('assin_ativos')}</div>
         <div class="sc-val" style="color:var(--pix)">${d.assinantes}</div>
-        <div class="sc-sub">Este mês</div>
+        <div class="sc-sub">${rt('este_mes')}</div>
       </div>
       <div class="sc purple">
         <div class="sc-icon"><i class="bi bi-eye-fill"></i></div>
-        <div class="sc-lbl"><i class="bi bi-circle-fill" style="color:var(--purple);font-size:.45rem"></i> Visitas Hoje</div>
-        <div class="sc-val" style="color:var(--purple)">${d.visitas_hoje.toLocaleString('pt-BR')}</div>
-        <div class="sc-sub">Total no mês: ${d.visitas_mes.toLocaleString('pt-BR')}</div>
+        <div class="sc-lbl"><i class="bi bi-circle-fill" style="color:var(--purple);font-size:.45rem"></i> ${rt('visitas_hoje')}</div>
+        <div class="sc-val" style="color:var(--purple)">${d.visitas_hoje.toLocaleString(LOC())}</div>
+        <div class="sc-sub">${rt('total_no_mes_pt')} ${d.visitas_mes.toLocaleString(LOC())}</div>
       </div>
     </div>
     <div class="pend-info">
-      <p><strong>O que são valores pendentes?</strong><br>
-      São valores pagos pelo cliente via cartão de crédito. Dependemos da operadora avaliar o pagamento, descartar fraude e liberar o valor — o que pode levar de 3 a 30 dias. Não se preocupe! A própria plataforma atualiza os ganhos pendentes para liberados automaticamente.</p>
+      <p><strong>${rt('pend_titulo')}</strong><br>
+      ${rt('pend_geral')}</p>
     </div>
   `;
 }
@@ -610,35 +622,35 @@ async function loadPix(ym) {
     const semData = !r.disponivel_em && r.gateway === 'stripe';
     const isLib = !semData && (!r.disponivel_em || new Date(r.disponivel_em) <= now);
     const disp  = isLib
-      ? `<span class="bdg-lib"><i class="bi bi-check-circle"></i> Liberado</span>`
-      : `<span class="bdg-pend"><i class="bi bi-clock"></i> ${semData ? 'Aguardando liberação' : fmtDate(r.disponivel_em)}</span>`;
+      ? `<span class="bdg-lib"><i class="bi bi-check-circle"></i> ${rt('liberado')}</span>`
+      : `<span class="bdg-pend"><i class="bi bi-clock"></i> ${semData ? rt('aguardando_lib') : fmtDate(r.disponivel_em)}</span>`;
     return `<tr>
-      <td data-label="Data">${fmtDate(r.created_at)}</td>
-      <td data-label="Tipo"><span class="bdg ${r.tipo}">${r.tipo||'—'}</span></td>
-      <td data-label="Valor" style="color:var(--ok);font-weight:600">${fmt(r.valor_modelo)}</td>
+      <td data-label="${rt('th_data')}">${fmtDate(r.created_at)}</td>
+      <td data-label="${rt('th_tipo')}"><span class="bdg ${r.tipo}">${tipoLabel(r.tipo)}</span></td>
+      <td data-label="${rt('th_valor')}" style="color:var(--ok);font-weight:600">${fmt(r.valor_modelo)}</td>
       <td data-label="Gateway" class="hide-mob"><span class="bdg pix">PIX</span></td>
-      <td data-label="Status">${disp}</td>
-      <td data-label="Cliente" class="hide-mob" style="color:var(--muted)">#${r.cliente_id}</td>
+      <td data-label="${rt('th_status')}">${disp}</td>
+      <td data-label="${rt('th_cliente')}" class="hide-mob" style="color:var(--muted)">#${r.cliente_id}</td>
     </tr>`;
-  }).join('') : `<tr><td colspan="6"><div class="empty-st"><i class="bi bi-inbox"></i><p>Nenhum registro</p></div></td></tr>`;
+  }).join('') : `<tr><td colspan="6"><div class="empty-st"><i class="bi bi-inbox"></i><p>${rt('nenhum_registro')}</p></div></td></tr>`;
 
   document.getElementById('pixContent').innerHTML = `
     <div class="cards-grid">
-      <div class="sc blue"><div class="sc-icon"><i class="bi bi-qr-code-scan"></i></div><div class="sc-lbl">Total do Mês</div><div class="sc-val" style="color:var(--pix)">${fmt(total)}</div></div>
-      <div class="sc green"><div class="sc-icon"><i class="bi bi-calendar-day"></i></div><div class="sc-lbl">Ganho de Hoje</div><div class="sc-val" style="color:var(--ok)">${fmt(ganhoHoje)}</div></div>
-      <div class="sc amber"><div class="sc-icon"><i class="bi bi-images"></i></div><div class="sc-lbl">Mídias</div><div class="sc-val" style="color:var(--hold)">${fmt(totalMidias)}</div></div>
-      <div class="sc purple"><div class="sc-icon"><i class="bi bi-star-fill"></i></div><div class="sc-lbl">Assinaturas</div><div class="sc-val" style="color:var(--purple)">${fmt(totalAss)}</div></div>
+      <div class="sc blue"><div class="sc-icon"><i class="bi bi-qr-code-scan"></i></div><div class="sc-lbl">${rt('total_mes')}</div><div class="sc-val" style="color:var(--pix)">${fmt(total)}</div></div>
+      <div class="sc green"><div class="sc-icon"><i class="bi bi-calendar-day"></i></div><div class="sc-lbl">${rt('ganho_hoje')}</div><div class="sc-val" style="color:var(--ok)">${fmt(ganhoHoje)}</div></div>
+      <div class="sc amber"><div class="sc-icon"><i class="bi bi-images"></i></div><div class="sc-lbl">${rt('midias')}</div><div class="sc-val" style="color:var(--hold)">${fmt(totalMidias)}</div></div>
+      <div class="sc purple"><div class="sc-icon"><i class="bi bi-star-fill"></i></div><div class="sc-lbl">${rt('assinaturas')}</div><div class="sc-val" style="color:var(--purple)">${fmt(totalAss)}</div></div>
     </div>
     <div class="tcard">
       <div class="tcard-hd">
-        <h5><i class="bi bi-qr-code-scan me-1" style="color:var(--pix)"></i> Transações PIX</h5>
+        <h5><i class="bi bi-qr-code-scan me-1" style="color:var(--pix)"></i> ${rt('transacoes_pix')}</h5>
         <select class="csel" onchange="loadedSections.delete('pix');loadPix(this.value)">${buildMonthOpts(ym)}</select>
       </div>
       <div class="table-resp"><table class="dt dt-card">
-        <thead><tr><th>Data</th><th>Tipo</th><th>Valor</th><th class="hide-mob">Gateway</th><th>Status</th><th class="hide-mob">Cliente</th></tr></thead>
+        <thead><tr><th>${rt('th_data')}</th><th>${rt('th_tipo')}</th><th>${rt('th_valor')}</th><th class="hide-mob">Gateway</th><th>${rt('th_status')}</th><th class="hide-mob">${rt('th_cliente')}</th></tr></thead>
         <tbody>${tbody}</tbody>
       </table></div>
-      <div class="tcard-ft"><span class="ft-lbl">Total</span><span class="ft-val" style="color:var(--ok)">${fmt(total)}</span></div>
+      <div class="tcard-ft"><span class="ft-lbl">${rt('total')}</span><span class="ft-val" style="color:var(--ok)">${fmt(total)}</span></div>
     </div>
   `;
 }
@@ -664,35 +676,35 @@ async function loadCartao(ym) {
     const dispD = r.disponivel_em ? new Date(r.disponivel_em) : null;
     const isLib = !!dispD && dispD <= now;
     const disp  = isLib
-      ? `<span class="bdg-lib"><i class="bi bi-check-circle"></i> Liberado${dispD?' em '+fmtDate(dispD):''}</span>`
-      : `<span class="bdg-pend"><i class="bi bi-clock"></i> ${dispD ? 'Libera ' + fmtDate(dispD) : 'Aguardando liberação'}</span>`;
+      ? `<span class="bdg-lib"><i class="bi bi-check-circle"></i> ${rt('liberado')}${dispD?' '+rt('em')+' '+fmtDate(dispD):''}</span>`
+      : `<span class="bdg-pend"><i class="bi bi-clock"></i> ${dispD ? rt('libera') + ' ' + fmtDate(dispD) : rt('aguardando_lib')}</span>`;
     return `<tr>
-      <td data-label="Data">${fmtDate(r.created_at)}</td>
-      <td data-label="Tipo"><span class="bdg ${r.tipo}">${r.tipo||'—'}</span></td>
-      <td data-label="Valor" style="color:var(--purple-light);font-weight:600">${fmt(r.valor_modelo)}</td>
+      <td data-label="${rt('th_data')}">${fmtDate(r.created_at)}</td>
+      <td data-label="${rt('th_tipo')}"><span class="bdg ${r.tipo}">${tipoLabel(r.tipo)}</span></td>
+      <td data-label="${rt('th_valor')}" style="color:var(--purple-light);font-weight:600">${fmt(r.valor_modelo)}</td>
       <td data-label="Gateway" class="hide-mob"><span class="bdg stripe">Stripe</span></td>
-      <td data-label="Liberação">${disp}</td>
-      <td data-label="Cliente" class="hide-mob" style="color:var(--muted)">#${r.cliente_id}</td>
+      <td data-label="${rt('th_liberacao')}">${disp}</td>
+      <td data-label="${rt('th_cliente')}" class="hide-mob" style="color:var(--muted)">#${r.cliente_id}</td>
     </tr>`;
-  }).join('') : `<tr><td colspan="6"><div class="empty-st"><i class="bi bi-inbox"></i><p>Nenhum registro</p></div></td></tr>`;
+  }).join('') : `<tr><td colspan="6"><div class="empty-st"><i class="bi bi-inbox"></i><p>${rt('nenhum_registro')}</p></div></td></tr>`;
 
   document.getElementById('cartaoContent').innerHTML = `
     <div class="cards-grid">
-      <div class="sc purple"><div class="sc-icon"><i class="bi bi-credit-card-2-front"></i></div><div class="sc-lbl">Total do Mês</div><div class="sc-val" style="color:var(--purple-light)">${fmt(total)}</div></div>
-      <div class="sc green"><div class="sc-icon"><i class="bi bi-calendar-day"></i></div><div class="sc-lbl">Ganho de Hoje</div><div class="sc-val" style="color:var(--ok)">${fmt(ganhoHoje)}</div></div>
-      <div class="sc amber"><div class="sc-icon"><i class="bi bi-images"></i></div><div class="sc-lbl">Mídias (30d lib.)</div><div class="sc-val" style="color:var(--hold)">${fmt(totalMidias)}</div></div>
-      <div class="sc purple"><div class="sc-icon"><i class="bi bi-star-fill"></i></div><div class="sc-lbl">Assinaturas (30d lib.)</div><div class="sc-val" style="color:var(--purple)">${fmt(totalAss)}</div></div>
+      <div class="sc purple"><div class="sc-icon"><i class="bi bi-credit-card-2-front"></i></div><div class="sc-lbl">${rt('total_mes')}</div><div class="sc-val" style="color:var(--purple-light)">${fmt(total)}</div></div>
+      <div class="sc green"><div class="sc-icon"><i class="bi bi-calendar-day"></i></div><div class="sc-lbl">${rt('ganho_hoje')}</div><div class="sc-val" style="color:var(--ok)">${fmt(ganhoHoje)}</div></div>
+      <div class="sc amber"><div class="sc-icon"><i class="bi bi-images"></i></div><div class="sc-lbl">${rt('midias_30')}</div><div class="sc-val" style="color:var(--hold)">${fmt(totalMidias)}</div></div>
+      <div class="sc purple"><div class="sc-icon"><i class="bi bi-star-fill"></i></div><div class="sc-lbl">${rt('assin_30')}</div><div class="sc-val" style="color:var(--purple)">${fmt(totalAss)}</div></div>
     </div>
     <div class="tcard">
       <div class="tcard-hd">
-        <h5><i class="bi bi-credit-card-2-front me-1" style="color:var(--purple-light)"></i>Transações Cartão</h5>
+        <h5><i class="bi bi-credit-card-2-front me-1" style="color:var(--purple-light)"></i>${rt('transacoes_cartao')}</h5>
         <select class="csel" onchange="loadedSections.delete('cartao');loadCartao(this.value)">${buildMonthOpts(ym)}</select>
       </div>
       <div class="table-resp"><table class="dt dt-card">
-        <thead><tr><th>Data</th><th>Tipo</th><th>Valor</th><th class="hide-mob">Gateway</th><th>Liberação</th><th class="hide-mob">Cliente</th></tr></thead>
+        <thead><tr><th>${rt('th_data')}</th><th>${rt('th_tipo')}</th><th>${rt('th_valor')}</th><th class="hide-mob">Gateway</th><th>${rt('th_liberacao')}</th><th class="hide-mob">${rt('th_cliente')}</th></tr></thead>
         <tbody>${tbody}</tbody>
       </table></div>
-      <div class="tcard-ft"><span class="ft-lbl">Total</span><span class="ft-val" style="color:var(--purple-light)">${fmt(total)}</span></div>
+      <div class="tcard-ft"><span class="ft-lbl">${rt('total')}</span><span class="ft-val" style="color:var(--purple-light)">${fmt(total)}</span></div>
     </div>
   `;
 }
@@ -707,40 +719,40 @@ async function loadMeubanco() {
 
   let btnSaque = '';
   if (temSaquePendente) {
-    btnSaque = `<button class="btn-saque" disabled style="opacity:.6">Saque em análise...</button>`;
+    btnSaque = `<button class="btn-saque" disabled style="opacity:.6">${rt('saque_analise')}</button>`;
   } else if (disponivel > 0) {
-    btnSaque = `<button class="btn-saque" onclick="abrirModalSaque(${disponivel})">Solicitar Saque</button>`;
+    btnSaque = `<button class="btn-saque" onclick="abrirModalSaque(${disponivel})">${rt('nav_solicitar')}</button>`;
   } else {
-    btnSaque = `<button class="btn-saque" disabled>Solicitar Saque</button>`;
+    btnSaque = `<button class="btn-saque" disabled>${rt('nav_solicitar')}</button>`;
   }
 
   document.getElementById('meubancoContent').innerHTML = `
     <div class="cards-grid-2">
       <div class="banco-main" style="${disponivel < 0 ? 'border-left:4px solid var(--danger,#ef4444)' : ''}">
-        <div class="bm-lbl"><i class="bi bi-bank2"></i> Saldo Disponível para Saque</div>
+        <div class="bm-lbl"><i class="bi bi-bank2"></i> ${rt('saldo_disp_saque')}</div>
         <div class="bm-amt" style="${disponivel < 0 ? 'color:var(--danger,#ef4444)' : ''}">${fmt(disponivel)}</div>
-        <div class="bm-sub">${disponivel < 0 ? '⚠️ Saldo negativo — chargeback pendente de compensação' : 'Valores liberados prontos para retirada'}</div>
+        <div class="bm-sub">${disponivel < 0 ? rt('saldo_neg_comp') : rt('valores_prontos')}</div>
         ${btnSaque}
       </div>
       <div class="sc amber" style="display:flex;flex-direction:column;justify-content:center">
         <div class="sc-icon"><i class="bi bi-hourglass-split"></i></div>
-        <div class="sc-lbl"><i class="bi bi-circle-fill" style="color:var(--hold);font-size:.45rem"></i> Saldo a Liberar</div>
+        <div class="sc-lbl"><i class="bi bi-circle-fill" style="color:var(--hold);font-size:.45rem"></i> ${rt('saldo_liberar')}</div>
         <div class="sc-val" style="color:var(--hold)">${fmt(pendente)}</div>
-        <div class="sc-sub">Aguardando liberação da operadora de cartão</div>
+        <div class="sc-sub">${rt('aguard_operadora')}</div>
       </div>
     </div>
     <div class="pend-info">
-      <p><strong>O que são valores pendentes?</strong><br>
-      São valores pagos pelo cliente via cartão de crédito. Dependemos da operadora avaliar o pagamento, descartar fraude e liberar o valor — o que pode levar de 3 a 30 dias. A plataforma atualiza automaticamente!</p>
+      <p><strong>${rt('pend_titulo')}</strong><br>
+      ${rt('pend_banco')}</p>
     </div>
     <div class="tcard">
-      <div class="tcard-hd"><h5><i class="bi bi-info-circle me-1" style="color:var(--purple)"></i> Informações de Saque</h5></div>
-      <div class="info-row"><span class="ir-lbl">Valor mínimo</span><span class="ir-val">R$ 100,00</span></div>
-      <div class="info-row"><span class="ir-lbl">Prazo de processamento</span><span class="ir-val">até 48 horas úteis</span></div>
-      <div class="info-row"><span class="ir-lbl">1º saque do mês</span><span class="ir-val" style="color:#16a34a;font-weight:700">Gratuito</span></div>
-      <div class="info-row"><span class="ir-lbl">2º saque em diante</span><span class="ir-val">R$ 5,00 por saque</span></div>
-      <div class="info-row"><span class="ir-lbl">Intervalo mínimo</span><span class="ir-val">1 saque por semana (7 dias)</span></div>
-      <div class="info-row"><span class="ir-lbl">Meio de pagamento</span><span class="ir-val" style="font-size:.8rem">Meus Dados Bancários Aprovados</span></div>
+      <div class="tcard-hd"><h5><i class="bi bi-info-circle me-1" style="color:var(--purple)"></i> ${rt('info_saque')}</h5></div>
+      <div class="info-row"><span class="ir-lbl">${rt('valor_minimo')}</span><span class="ir-val">R$ 100,00</span></div>
+      <div class="info-row"><span class="ir-lbl">${rt('prazo_proc')}</span><span class="ir-val">${rt('ate_48')}</span></div>
+      <div class="info-row"><span class="ir-lbl">${rt('primeiro_mes')}</span><span class="ir-val" style="color:#16a34a;font-weight:700">${rt('gratuito')}</span></div>
+      <div class="info-row"><span class="ir-lbl">${rt('segundo_diante')}</span><span class="ir-val">${rt('por_saque')}</span></div>
+      <div class="info-row"><span class="ir-lbl">${rt('intervalo')}</span><span class="ir-val">${rt('um_semana')}</span></div>
+      <div class="info-row"><span class="ir-lbl">${rt('meio_pgto')}</span><span class="ir-val" style="font-size:.8rem">${rt('meus_dados_aprov')}</span></div>
     </div>
   `;
 }
@@ -757,7 +769,7 @@ async function abrirModalSaque(saldoDisp) {
   if (!infoSaque.pode_sacar_hoje) {
     const toast = document.createElement('div');
     toast.style.cssText = `position:fixed;bottom:24px;right:24px;background:#f59e0b;color:#fff;padding:14px 22px;border-radius:12px;z-index:9999;font-weight:600;box-shadow:0 4px 20px rgba(0,0,0,.3)`;
-    toast.textContent = `⏳ Aguarde ${infoSaque.dias_para_proximo} dia(s) para solicitar o próximo saque (intervalo mínimo: 7 dias).`;
+    toast.textContent = rtf('aguarde_toast', { dias: infoSaque.dias_para_proximo });
     document.body.appendChild(toast);
     setTimeout(() => toast.remove(), 5000);
     return;
@@ -766,11 +778,11 @@ async function abrirModalSaque(saldoDisp) {
   const taxa = infoSaque.taxa_saque || 0;
   const taxaHtml = taxa > 0
     ? `<div style="background:#fef9c3;border:1px solid #fde047;border-radius:8px;padding:10px 14px;margin:12px 0;font-size:.83rem">
-        <strong style="color:#78350f">⚠️ Taxa de saque: R$ 5,00</strong><br>
-        <span style="color:#713f12">Este é o seu 2º+ saque do mês. A taxa será descontada do valor recebido.</span>
+        <strong style="color:#78350f">${rt('taxa_titulo')}</strong><br>
+        <span style="color:#713f12">${rt('taxa_desc')}</span>
        </div>`
     : `<div style="background:#dcfce7;border:1px solid #86efac;border-radius:8px;padding:8px 14px;margin:12px 0;font-size:.83rem">
-        <strong style="color:#14532d">✓ 1º saque do mês — gratuito!</strong>
+        <strong style="color:#14532d">${rt('primeiro_gratis')}</strong>
        </div>`;
 
   const modal = document.createElement('div');
@@ -778,10 +790,10 @@ async function abrirModalSaque(saldoDisp) {
   modal.style.cssText = `position:fixed;inset:0;background:rgba(30,30,38,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px`;
   modal.innerHTML = `
     <div style="background:#fff;border:1px solid var(--border,#e8e4f4);border-radius:16px;padding:32px;max-width:420px;width:100%;box-shadow:0 8px 32px rgba(123,44,255,.12)">
-      <h3 style="margin:0 0 4px;color:var(--purple,#7B2CFF);font-size:1.1rem"><i class="bi bi-arrow-up-circle"></i> Solicitar Saque</h3>
-      <p style="margin:0 0 8px;font-size:.88rem;color:var(--muted,#888)">Saldo disponível: <strong style="color:var(--text,#1E1E26)">${fmt(saldoDisp)}</strong></p>
+      <h3 style="margin:0 0 4px;color:var(--purple,#7B2CFF);font-size:1.1rem"><i class="bi bi-arrow-up-circle"></i> ${rt('nav_solicitar')}</h3>
+      <p style="margin:0 0 8px;font-size:.88rem;color:var(--muted,#888)">${rt('saldo_disponivel')} <strong style="color:var(--text,#1E1E26)">${fmt(saldoDisp)}</strong></p>
       ${taxaHtml}
-      <label style="font-size:.85rem;font-weight:600;display:block;margin-bottom:6px;color:var(--text,#1E1E26)">Valor a sacar (R$)</label>
+      <label style="font-size:.85rem;font-weight:600;display:block;margin-bottom:6px;color:var(--text,#1E1E26)">${rt('valor_sacar')}</label>
       <input id="inputValorSaque" type="number" min="0.01" max="${saldoDisp.toFixed(2)}" step="0.01" value="${saldoDisp.toFixed(2)}"
         oninput="atualizarResumoSaque(${taxa})"
         style="width:100%;padding:10px 14px;border-radius:8px;border:1px solid var(--border,#e8e4f4);background:var(--bg,#fbfaff);color:var(--text,#1E1E26);font-size:1rem;box-sizing:border-box;outline:none">
@@ -790,11 +802,11 @@ async function abrirModalSaque(saldoDisp) {
       <div style="display:flex;gap:12px;margin-top:24px">
         <button onclick="document.getElementById('modalSaque').remove()"
           style="flex:1;padding:10px;border-radius:8px;border:1px solid var(--border,#e8e4f4);background:#fff;color:var(--text,#1E1E26);cursor:pointer;font-weight:500">
-          Cancelar
+          ${rt('cancelar')}
         </button>
         <button id="btnConfirmarSaque" onclick="confirmarSaque(${saldoDisp}, ${taxa})"
           style="flex:1;padding:10px;border-radius:8px;border:none;background:var(--purple,#7B2CFF);color:#fff;font-weight:700;cursor:pointer">
-          Confirmar Saque
+          ${rt('confirmar_saque')}
         </button>
       </div>
     </div>
@@ -810,7 +822,7 @@ function atualizarResumoSaque(taxa) {
   if (!valor || valor <= 0) { resumoEl.style.display = 'none'; return; }
   const recebe = Math.max(0, valor - taxa);
   resumoEl.style.display = 'block';
-  resumoEl.innerHTML = `Taxa: <strong>− ${fmt(taxa)}</strong> &nbsp;|&nbsp; Você recebe: <strong style="color:#7B2CFF">${fmt(recebe)}</strong>`;
+  resumoEl.innerHTML = `${rt('taxa_lbl')} <strong>− ${fmt(taxa)}</strong> &nbsp;|&nbsp; ${rt('voce_recebe')} <strong style="color:#7B2CFF">${fmt(recebe)}</strong>`;
 }
 
 async function confirmarSaque(saldoDisp, taxa = 0) {
@@ -819,12 +831,12 @@ async function confirmarSaque(saldoDisp, taxa = 0) {
   const valor = parseFloat(document.getElementById('inputValorSaque').value);
 
   erroEl.style.display = 'none';
-  if (!valor || valor <= 0) { erroEl.textContent = 'Valor inválido'; erroEl.style.display = 'block'; return; }
-  if (valor < 100) { erroEl.textContent = 'Valor mínimo para saque é R$ 100,00'; erroEl.style.display = 'block'; return; }
-  if (valor > saldoDisp + 0.01) { erroEl.textContent = 'Valor maior que o saldo disponível'; erroEl.style.display = 'block'; return; }
+  if (!valor || valor <= 0) { erroEl.textContent = rt('valor_invalido'); erroEl.style.display = 'block'; return; }
+  if (valor < 100) { erroEl.textContent = rt('valor_min_msg'); erroEl.style.display = 'block'; return; }
+  if (valor > saldoDisp + 0.01) { erroEl.textContent = rt('valor_maior'); erroEl.style.display = 'block'; return; }
 
   btn.disabled = true;
-  btn.textContent = 'Enviando...';
+  btn.textContent = rt('enviando');
 
   const r = await fetch('/api/modelo/sacar', {
     method: 'POST',
@@ -834,10 +846,10 @@ async function confirmarSaque(saldoDisp, taxa = 0) {
   const data = await r.json();
 
   if (!r.ok) {
-    erroEl.textContent = data.erro || 'Erro ao solicitar saque';
+    erroEl.textContent = data.erro || rt('erro_solicitar');
     erroEl.style.display = 'block';
     btn.disabled = false;
-    btn.textContent = 'Confirmar Saque';
+    btn.textContent = rt('confirmar_saque');
     return;
   }
 
@@ -848,11 +860,11 @@ async function confirmarSaque(saldoDisp, taxa = 0) {
   loadSaques();
 
   const taxaMsg = (data.taxa_saque || 0) > 0
-    ? ` (taxa R$ ${data.taxa_saque.toFixed(2).replace('.',',')} — você recebe ${fmt(data.valor_transferir)})`
+    ? ' ' + rtf('toast_taxa', { taxa: fmt(data.taxa_saque), recebe: fmt(data.valor_transferir) })
     : '';
   const toast = document.createElement('div');
   toast.style.cssText = `position:fixed;bottom:24px;right:24px;background:#22c55e;color:#fff;padding:14px 22px;border-radius:12px;z-index:9999;font-weight:600;box-shadow:0 4px 20px rgba(0,0,0,.3);max-width:340px`;
-  toast.textContent = `✓ Saque solicitado com sucesso!${taxaMsg}`;
+  toast.textContent = `${rt('toast_ok')}${taxaMsg}`;
   document.body.appendChild(toast);
   setTimeout(() => toast.remove(), 5000);
 }
@@ -865,45 +877,45 @@ async function loadFaturamento() {
 
   const mesNome = iso => {
     const [y, m] = iso.split('-');
-    return `${['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'][Number(m)-1]} ${y}`;
+    return `${MONFULL[Number(m)-1]} ${y}`;
   };
 
   const tbody = rows.length ? rows.map(r => `
     <tr>
-      <td data-label="Mês" style="font-weight:600">${mesNome(r.mes_iso || (r.mes||'').slice(0,7))}</td>
-      <td data-label="Ganhos Brutos" style="font-weight:700;color:var(--purple,#7B2CFF)">${fmt(r.total_geral)}</td>
-      <td data-label="Mídias" style="font-size:.85rem">${fmt(r.total_midias)}</td>
-      <td data-label="Assinaturas" style="font-size:.85rem">${fmt(r.total_assinaturas)}</td>
-      <td data-label="Chargebacks" style="font-size:.85rem;color:var(--red,#ef4444)">${r.chargebacks > 0 ? '− ' + fmt(r.chargebacks) : '—'}</td>
-      <td data-label="Saldo Líquido" style="font-weight:600">${fmt(r.total_geral)}</td>
-      <td data-label="Recibo">
+      <td data-label="${rt('th_mes')}" style="font-weight:600">${mesNome(r.mes_iso || (r.mes||'').slice(0,7))}</td>
+      <td data-label="${rt('ganhos_brutos')}" style="font-weight:700;color:var(--purple,#7B2CFF)">${fmt(r.total_geral)}</td>
+      <td data-label="${rt('midias')}" style="font-size:.85rem">${fmt(r.total_midias)}</td>
+      <td data-label="${rt('assinaturas')}" style="font-size:.85rem">${fmt(r.total_assinaturas)}</td>
+      <td data-label="${rt('nav_chargebacks')}" style="font-size:.85rem;color:var(--red,#ef4444)">${r.chargebacks > 0 ? '− ' + fmt(r.chargebacks) : '—'}</td>
+      <td data-label="${rt('saldo_liquido')}" style="font-weight:600">${fmt(r.total_geral)}</td>
+      <td data-label="${rt('recibo')}">
         ${r.recibo_pdf_signed_url
           ? `<a href="${r.recibo_pdf_signed_url}" target="_blank" rel="noopener"
               style="display:inline-flex;align-items:center;gap:5px;padding:6px 14px;border-radius:8px;background:var(--purple,#7B2CFF);color:#fff;font-size:.82rem;font-weight:600;text-decoration:none">
-              <i class="bi bi-file-earmark-pdf"></i> Ver Recibo
+              <i class="bi bi-file-earmark-pdf"></i> ${rt('ver_recibo')}
             </a>`
           : '<span style="font-size:.8rem;color:var(--muted,#888)">—</span>'}
       </td>
     </tr>
-  `).join('') : `<tr><td colspan="7" style="text-align:center;padding:40px;opacity:.5">Nenhum mês fechado ainda</td></tr>`;
+  `).join('') : `<tr><td colspan="7" style="text-align:center;padding:40px;opacity:.5">${rt('nenhum_mes')}</td></tr>`;
 
   document.getElementById('secFaturamento').innerHTML = `
     <div class="page-header">
-      <h1><i class="bi bi-receipt"></i> Faturamento</h1>
-      <p>Histórico de meses fechados e recibos de pagamento</p>
+      <h1><i class="bi bi-receipt"></i> ${rt('nav_faturamento')}</h1>
+      <p>${rt('fat_sub')}</p>
     </div>
     <div class="tcard" style="padding:0;overflow:hidden">
       <div class="table-resp">
         <table class="dt dt-card">
           <thead>
             <tr>
-              <th>Mês</th>
-              <th>Ganhos Brutos</th>
-              <th>Mídias</th>
-              <th>Assinaturas</th>
-              <th>Chargebacks</th>
-              <th>Saldo Líquido</th>
-              <th>Recibo</th>
+              <th>${rt('th_mes')}</th>
+              <th>${rt('ganhos_brutos')}</th>
+              <th>${rt('midias')}</th>
+              <th>${rt('assinaturas')}</th>
+              <th>${rt('nav_chargebacks')}</th>
+              <th>${rt('saldo_liquido')}</th>
+              <th>${rt('recibo')}</th>
             </tr>
           </thead>
           <tbody>${tbody}</tbody>
@@ -911,7 +923,7 @@ async function loadFaturamento() {
       </div>
     </div>
     ${rows.length ? `<p style="font-size:.78rem;color:var(--muted,#888);margin-top:12px;text-align:center">
-      Os recibos ficam disponíveis para download por 5 minutos após abrir esta página. Atualize para gerar novos links.
+      ${rt('fat_nota')}
     </p>` : ''}
   `;
 }
@@ -922,7 +934,7 @@ async function loadSaques() {
   if (!d) return;
   const rows = d.rows || [];
 
-  const statusLabel = { pendente: '⏳ Pendente', pago: '✓ Pago', rejeitado: '✗ Rejeitado', processando: '🔄 Processando' };
+  const statusLabel = { pendente: rt('st_pendente'), pago: rt('st_pago'), rejeitado: rt('st_rejeitado'), processando: rt('st_processando') };
   const statusColor = { pendente: '#f59e0b', pago: '#22c55e', rejeitado: '#ef4444', processando: '#7B2CFF' };
 
   const tbody = rows.length ? rows.map(r => {
@@ -931,7 +943,7 @@ async function loadSaques() {
 
     const taxaCell = taxa > 0
       ? `<span style="color:#ef4444;font-weight:600">− ${fmt(taxa)}</span>`
-      : `<span style="color:#16a34a;font-size:.78rem;font-weight:600">Gratuito</span>`;
+      : `<span style="color:#16a34a;font-size:.78rem;font-weight:600">${rt('gratuito')}</span>`;
     const recebidoCell = taxa > 0
       ? `<span style="font-weight:700;color:var(--purple,#7B2CFF)">${fmt(recebido)}</span>`
       : `<span style="font-weight:600">${fmt(r.valor)}</span>`;
@@ -942,36 +954,36 @@ async function loadSaques() {
     } else if (r.comprovante_signed_url) {
       obs = `<a href="${r.comprovante_signed_url}" target="_blank" rel="noopener"
         style="color:var(--purple,#7B2CFF);font-size:.82rem;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:4px">
-        <i class="bi bi-file-earmark-check"></i> Comprovante
+        <i class="bi bi-file-earmark-check"></i> ${rt('comprovante')}
       </a>`;
     }
     if (r.origem === 'contabilidade') {
-      const tag = `<span style="display:block;font-size:.78rem;font-weight:600;color:var(--purple,#7B2CFF)"><i class="bi bi-building"></i> Registrado pela Contabilidade</span>`;
+      const tag = `<span style="display:block;font-size:.78rem;font-weight:600;color:var(--purple,#7B2CFF)"><i class="bi bi-building"></i> ${rt('reg_contab')}</span>`;
       obs = obs === '—' ? tag : tag + obs;
     }
     const cancelBtn = r.status === 'pendente' && r.origem !== 'contabilidade'
-      ? `<button onclick="cancelarSaque(${r.id})" style="background:none;border:1px solid #ef4444;color:#ef4444;border-radius:6px;padding:2px 10px;font-size:.78rem;cursor:pointer;margin-left:4px">Cancelar</button>`
+      ? `<button onclick="cancelarSaque(${r.id})" style="background:none;border:1px solid #ef4444;color:#ef4444;border-radius:6px;padding:2px 10px;font-size:.78rem;cursor:pointer;margin-left:4px">${rt('cancelar')}</button>`
       : '';
     return `
     <tr>
-      <td data-label="Solicitado em">${r.solicitado_fmt || '—'}</td>
-      <td data-label="Valor" style="font-weight:600">${fmt(r.valor)}</td>
-      <td data-label="Taxa">${taxaCell}</td>
-      <td data-label="Recebido">${recebidoCell}</td>
-      <td data-label="Status"><span style="color:${statusColor[r.status] || '#888'};font-weight:600">${statusLabel[r.status] || r.status}</span>${cancelBtn}</td>
-      <td data-label="Processado em" style="font-size:.8rem;opacity:.7">${r.processado_fmt || '—'}</td>
-      <td data-label="Observação">${obs}</td>
+      <td data-label="${rt('th_solicitado')}">${r.solicitado_fmt || '—'}</td>
+      <td data-label="${rt('th_valor')}" style="font-weight:600">${fmt(r.valor)}</td>
+      <td data-label="${rt('th_taxa')}">${taxaCell}</td>
+      <td data-label="${rt('th_recebido')}">${recebidoCell}</td>
+      <td data-label="${rt('th_status')}"><span style="color:${statusColor[r.status] || '#888'};font-weight:600">${statusLabel[r.status] || r.status}</span>${cancelBtn}</td>
+      <td data-label="${rt('th_processado')}" style="font-size:.8rem;opacity:.7">${r.processado_fmt || '—'}</td>
+      <td data-label="${rt('th_obs')}">${obs}</td>
     </tr>`;
-  }).join('') : `<tr><td colspan="7" style="text-align:center;opacity:.5;padding:24px">Nenhum saque ainda</td></tr>`;
+  }).join('') : `<tr><td colspan="7" style="text-align:center;opacity:.5;padding:24px">${rt('nenhum_saque')}</td></tr>`;
 
   document.getElementById('secSaques').innerHTML = `
     <div class="page-header">
-      <h1><i class="bi bi-arrow-up-circle"></i> Histórico de Saques</h1>
-      <p>Seus pedidos de transferência</p>
+      <h1><i class="bi bi-arrow-up-circle"></i> ${rt('nav_historico')}</h1>
+      <p>${rt('hist_sub')}</p>
     </div>
     <div class="table-resp">
       <table class="dt dt-card">
-        <thead><tr><th>Solicitado em</th><th>Valor</th><th>Taxa</th><th>Recebido</th><th>Status</th><th>Processado em</th><th>Observação</th></tr></thead>
+        <thead><tr><th>${rt('th_solicitado')}</th><th>${rt('th_valor')}</th><th>${rt('th_taxa')}</th><th>${rt('th_recebido')}</th><th>${rt('th_status')}</th><th>${rt('th_processado')}</th><th>${rt('th_obs')}</th></tr></thead>
         <tbody>${tbody}</tbody>
       </table>
     </div>
@@ -979,12 +991,12 @@ async function loadSaques() {
 }
 
 async function cancelarSaque(id) {
-  if (!confirm('Cancelar este pedido de saque? O valor volta para o seu saldo disponível.')) return;
+  if (!confirm(rt('cancelar_confirm'))) return;
   const res = await fetch(`/api/modelo/saques/${id}/cancelar`, {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + token }
   });
-  if (!res.ok) { alert('Erro ao cancelar saque'); return; }
+  if (!res.ok) { alert(rt('erro_cancelar')); return; }
   loadSaques();
   loadGeral();
 }
@@ -1000,30 +1012,30 @@ async function loadChargebacks(ym) {
   const tbody = rows.length ? rows.map(r => {
     const gw = r.gateway || '—';
     return `<tr>
-      <td data-label="Data Compra">${r.data_compra_fmt||'—'}</td>
-      <td data-label="Reembolso" class="hide-mob">${r.data_fmt||'—'}</td>
-      <td data-label="Cliente" class="hide-mob" style="color:var(--muted)">#${r.cliente_id||'—'}</td>
-      <td data-label="Tipo"><span class="bdg ${r.tipo}">${r.tipo||'—'}</span></td>
-      <td data-label="Valor" style="color:var(--red);font-weight:600">${fmt(r.valor_modelo)}</td>
+      <td data-label="${rt('th_data_compra')}">${r.data_compra_fmt||'—'}</td>
+      <td data-label="${rt('th_reembolso')}" class="hide-mob">${r.data_fmt||'—'}</td>
+      <td data-label="${rt('th_cliente')}" class="hide-mob" style="color:var(--muted)">#${r.cliente_id||'—'}</td>
+      <td data-label="${rt('th_tipo')}"><span class="bdg ${r.tipo}">${tipoLabel(r.tipo)}</span></td>
+      <td data-label="${rt('th_valor')}" style="color:var(--red);font-weight:600">${fmt(r.valor_modelo)}</td>
       <td data-label="Gateway" class="hide-mob"><span class="bdg ${gw.toLowerCase().includes('stripe')?'stripe':'pix'}">${gw}</span></td>
-      <td data-label="Motivo" class="hide-mob" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;color:var(--muted)">${r.motivo||'—'}</td>
+      <td data-label="${rt('th_motivo')}" class="hide-mob" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;color:var(--muted)">${r.motivo||'—'}</td>
     </tr>`;
-  }).join('') : `<tr><td colspan="7"><div class="empty-st"><i class="bi bi-shield-check"></i><p>Nenhum chargeback neste período</p></div></td></tr>`;
+  }).join('') : `<tr><td colspan="7"><div class="empty-st"><i class="bi bi-shield-check"></i><p>${rt('nenhum_cb')}</p></div></td></tr>`;
 
   document.getElementById('chargebackContent').innerHTML = `
     <div class="cards-grid" style="grid-template-columns:1fr">
-      <div class="sc red"><div class="sc-icon"><i class="bi bi-exclamation-triangle"></i></div><div class="sc-lbl">Total Reembolsado</div><div class="sc-val" style="color:var(--red)">${fmt(total)}</div><div class="sc-sub">${rows.length} ocorrência(s)</div></div>
+      <div class="sc red"><div class="sc-icon"><i class="bi bi-exclamation-triangle"></i></div><div class="sc-lbl">${rt('total_reembolsado')}</div><div class="sc-val" style="color:var(--red)">${fmt(total)}</div><div class="sc-sub">${rows.length} ${rt('ocorrencias')}</div></div>
     </div>
     <div class="tcard">
       <div class="tcard-hd">
-        <h5><i class="bi bi-exclamation-triangle me-1" style="color:var(--red)"></i>Chargebacks</h5>
+        <h5><i class="bi bi-exclamation-triangle me-1" style="color:var(--red)"></i>${rt('nav_chargebacks')}</h5>
         <select class="csel" onchange="loadedSections.delete('chargebacks');loadChargebacks(this.value)">${buildMonthOpts(ym)}</select>
       </div>
       <div class="table-resp"><table class="dt dt-card">
-        <thead><tr><th>Data Compra</th><th class="hide-mob">Reembolso</th><th class="hide-mob">Cliente</th><th>Tipo</th><th>Valor</th><th class="hide-mob">Gateway</th><th class="hide-mob">Motivo</th></tr></thead>
+        <thead><tr><th>${rt('th_data_compra')}</th><th class="hide-mob">${rt('th_reembolso')}</th><th class="hide-mob">${rt('th_cliente')}</th><th>${rt('th_tipo')}</th><th>${rt('th_valor')}</th><th class="hide-mob">Gateway</th><th class="hide-mob">${rt('th_motivo')}</th></tr></thead>
         <tbody>${tbody}</tbody>
       </table></div>
-      <div class="tcard-ft"><span class="ft-lbl">Total de reembolsos</span><span class="ft-val" style="color:var(--red)">${fmt(total)}</span></div>
+      <div class="tcard-ft"><span class="ft-lbl">${rt('total_reembolsos')}</span><span class="ft-val" style="color:var(--red)">${fmt(total)}</span></div>
     </div>
   `;
 }
@@ -1035,74 +1047,74 @@ const _dbLbl  = t => `<span style="color:var(--muted,#888);min-width:120px">${t}
 const _dbVal  = t => `<span style="font-weight:500;color:var(--text,#1E1E26)">${t}</span>`;
 
 function _dbForm(dados) {
-  const tipoPix = { cpf:'CPF', cnpj:'CNPJ', email:'E-mail', telefone:'Telefone', aleatoria:'Chave aleatória' };
+  const tipoPix = { cpf:'CPF', cnpj:'CNPJ', email:'E-mail', telefone:rt('tp_telefone'), aleatoria:rt('tp_aleatoria') };
   const iAlt = dados && dados.status === 'aprovado';
   return `
     <div style="padding:20px 20px 4px">
       ${iAlt ? `
       <div style="margin-bottom:20px">
-        <label class="db-lbl">Motivo da solicitação *</label>
-        <textarea id="dbMotivo" rows="3" placeholder="Ex: troquei de banco, chave PIX desativada, erro na chave..."
+        <label class="db-lbl">${rt('db_motivo_lbl')}</label>
+        <textarea id="dbMotivo" rows="3" placeholder="${rt('db_motivo_ph')}"
           style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border,#e8e4f4);font-size:.875rem;resize:vertical;font-family:inherit;background:var(--bg,#fbfaff);color:var(--text,#1E1E26);box-sizing:border-box"></textarea>
       </div>` : ''}
       <div style="margin-bottom:16px">
-        <label class="db-lbl">Tipo de recebimento *</label>
+        <label class="db-lbl">${rt('tipo_receb_req')}</label>
         <select id="dbTipo" onchange="toggleBankFields()" style="width:100%;max-width:220px;padding:10px 12px;border-radius:8px;border:1px solid var(--border,#e8e4f4);font-size:.875rem;background:var(--bg,#fbfaff);color:var(--text,#1E1E26)">
           <option value="pix" ${dados && dados.tipo==='pix'?'selected':''}>PIX</option>
-          <option value="banco" ${dados && dados.tipo==='banco'?'selected':''}>Conta Bancária</option>
+          <option value="banco" ${dados && dados.tipo==='banco'?'selected':''}>${rt('conta_bancaria')}</option>
         </select>
       </div>
       <div id="dbPixFields" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin-bottom:16px">
         <div>
-          <label class="db-lbl">Tipo de chave</label>
+          <label class="db-lbl">${rt('tipo_chave')}</label>
           <select id="dbPixTipo" style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border,#e8e4f4);font-size:.875rem;background:var(--bg,#fbfaff);color:var(--text,#1E1E26)">
             <option value="cpf"      ${dados && dados.pix_tipo==='cpf'?'selected':''}>CPF</option>
             <option value="cnpj"     ${dados && dados.pix_tipo==='cnpj'?'selected':''}>CNPJ</option>
             <option value="email"    ${dados && dados.pix_tipo==='email'?'selected':''}>E-mail</option>
-            <option value="telefone" ${dados && dados.pix_tipo==='telefone'?'selected':''}>Telefone</option>
-            <option value="aleatoria"${dados && dados.pix_tipo==='aleatoria'?'selected':''}>Chave aleatória</option>
+            <option value="telefone" ${dados && dados.pix_tipo==='telefone'?'selected':''}>${rt('tp_telefone')}</option>
+            <option value="aleatoria"${dados && dados.pix_tipo==='aleatoria'?'selected':''}>${rt('tp_aleatoria')}</option>
           </select>
         </div>
         <div>
-          <label class="db-lbl">Chave PIX</label>
-          <input id="dbPixChave" type="text" value="${dados && dados.pix_chave ? dados.pix_chave : ''}" placeholder="Sua chave PIX"
+          <label class="db-lbl">${rt('chave_pix')}</label>
+          <input id="dbPixChave" type="text" value="${dados && dados.pix_chave ? dados.pix_chave : ''}" placeholder="${rt('sua_chave')}"
             style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border,#e8e4f4);font-size:.875rem;background:var(--bg,#fbfaff);color:var(--text,#1E1E26);box-sizing:border-box">
         </div>
       </div>
       <div id="dbBancoFields" style="display:none;margin-bottom:16px">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:16px;margin-bottom:16px">
           <div>
-            <label class="db-lbl">Banco</label>
-            <input id="dbBanco" type="text" value="${dados && dados.banco ? dados.banco : ''}" placeholder="Nome do banco"
+            <label class="db-lbl">${rt('banco')}</label>
+            <input id="dbBanco" type="text" value="${dados && dados.banco ? dados.banco : ''}" placeholder="${rt('nome_banco')}"
               style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border,#e8e4f4);font-size:.875rem;background:var(--bg,#fbfaff);color:var(--text,#1E1E26);box-sizing:border-box">
           </div>
           <div>
-            <label class="db-lbl">Agência</label>
+            <label class="db-lbl">${rt('agencia')}</label>
             <input id="dbAgencia" type="text" value="${dados && dados.agencia ? dados.agencia : ''}" placeholder="0000"
               style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border,#e8e4f4);font-size:.875rem;background:var(--bg,#fbfaff);color:var(--text,#1E1E26);box-sizing:border-box">
           </div>
           <div>
-            <label class="db-lbl">Conta</label>
+            <label class="db-lbl">${rt('conta')}</label>
             <input id="dbConta" type="text" value="${dados && dados.conta ? dados.conta : ''}" placeholder="00000-0"
               style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border,#e8e4f4);font-size:.875rem;background:var(--bg,#fbfaff);color:var(--text,#1E1E26);box-sizing:border-box">
           </div>
         </div>
         <div>
-          <label class="db-lbl">Tipo de conta</label>
+          <label class="db-lbl">${rt('tipo_conta')}</label>
           <select id="dbContaTipo" style="width:100%;max-width:180px;padding:10px 12px;border-radius:8px;border:1px solid var(--border,#e8e4f4);font-size:.875rem;background:var(--bg,#fbfaff);color:var(--text,#1E1E26)">
-            <option value="corrente" ${dados && dados.conta_tipo==='corrente'?'selected':''}>Corrente</option>
-            <option value="poupança" ${dados && dados.conta_tipo==='poupança'?'selected':''}>Poupança</option>
+            <option value="corrente" ${dados && dados.conta_tipo==='corrente'?'selected':''}>${rt('ct_corrente')}</option>
+            <option value="poupança" ${dados && dados.conta_tipo==='poupança'?'selected':''}>${rt('ct_poupanca')}</option>
           </select>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin-bottom:20px">
         <div>
-          <label class="db-lbl">Nome do titular *</label>
-          <input id="dbTitularNome" type="text" value="${dados && dados.titular_nome ? dados.titular_nome : ''}" placeholder="Nome completo"
+          <label class="db-lbl">${rt('titular_nome')}</label>
+          <input id="dbTitularNome" type="text" value="${dados && dados.titular_nome ? dados.titular_nome : ''}" placeholder="${rt('nome_completo')}"
             style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border,#e8e4f4);font-size:.875rem;background:var(--bg,#fbfaff);color:var(--text,#1E1E26);box-sizing:border-box">
         </div>
         <div>
-          <label class="db-lbl">CPF / CNPJ do titular *</label>
+          <label class="db-lbl">${rt('titular_doc')}</label>
           <input id="dbTitularDoc" type="text" value="${dados && dados.titular_documento ? dados.titular_documento : ''}" placeholder="000.000.000-00"
             style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border,#e8e4f4);font-size:.875rem;background:var(--bg,#fbfaff);color:var(--text,#1E1E26);box-sizing:border-box">
         </div>
@@ -1110,9 +1122,9 @@ function _dbForm(dados) {
       <div id="dbErro" style="color:#dc2626;font-size:.82rem;margin-bottom:14px;display:none"></div>
       <div style="display:flex;gap:10px;align-items:center;padding-bottom:4px">
         <button id="dbSubmitBtn" onclick="enviarDadosBancarios()" style="background:var(--purple,#7B2CFF);color:#fff;border:none;border-radius:8px;padding:11px 28px;font-size:.9rem;font-weight:700;cursor:pointer">
-          ${iAlt ? 'Enviar Solicitação' : 'Enviar Dados'}
+          ${iAlt ? rt('enviar_solic') : rt('enviar_dados')}
         </button>
-        ${iAlt ? `<button onclick="document.getElementById('dbFormWrap').style.display='none'" style="background:transparent;border:1px solid var(--border,#e8e4f4);border-radius:8px;padding:11px 20px;font-size:.88rem;color:var(--muted,#888);cursor:pointer">Cancelar</button>` : ''}
+        ${iAlt ? `<button onclick="document.getElementById('dbFormWrap').style.display='none'" style="background:transparent;border:1px solid var(--border,#e8e4f4);border-radius:8px;padding:11px 20px;font-size:.88rem;color:var(--muted,#888);cursor:pointer">${rt('cancelar')}</button>` : ''}
       </div>
     </div>`;
 }
@@ -1121,7 +1133,7 @@ async function loadDadosBancarios() {
   const d = await api('/api/modelo/dados-bancarios');
   if (!d) return;
   const { dados, saque_pendente } = d;
-  const tipoPix = { cpf:'CPF', cnpj:'CNPJ', email:'E-mail', telefone:'Telefone', aleatoria:'Chave aleatória' };
+  const tipoPix = { cpf:'CPF', cnpj:'CNPJ', email:'E-mail', telefone:rt('tp_telefone'), aleatoria:rt('tp_aleatoria') };
 
   // ── Card de dados aprovados ──────────────────────────────────────────
   let statusBanner = '';
@@ -1133,55 +1145,55 @@ async function loadDadosBancarios() {
       <div class="tcard" style="margin-bottom:1rem">
         <div class="tcard-hd" style="padding:14px 16px">
           <h5 style="display:flex;align-items:center;gap:8px">
-            <i class="bi bi-check-circle-fill" style="color:#16a34a"></i> Dados Bancários Aprovados
+            <i class="bi bi-check-circle-fill" style="color:#16a34a"></i> ${rt('dados_aprovados')}
           </h5>
         </div>
         ${dados.tipo === 'pix' ? `
-          ${_dbField(_dbLbl('Tipo de recebimento') + _dbVal('PIX'))}
-          ${_dbField(_dbLbl('Tipo de chave') + _dbVal(tipoPix[dados.pix_tipo] || dados.pix_tipo || '—'))}
-          ${_dbField(_dbLbl('Chave PIX') + `<span style="font-family:monospace;font-size:.88rem;font-weight:600;color:var(--purple,#7B2CFF)">${dados.pix_chave || '—'}</span>`)}
+          ${_dbField(_dbLbl(rt('tipo_receb')) + _dbVal('PIX'))}
+          ${_dbField(_dbLbl(rt('tipo_chave')) + _dbVal(tipoPix[dados.pix_tipo] || dados.pix_tipo || '—'))}
+          ${_dbField(_dbLbl(rt('chave_pix')) + `<span style="font-family:monospace;font-size:.88rem;font-weight:600;color:var(--purple,#7B2CFF)">${dados.pix_chave || '—'}</span>`)}
         ` : `
-          ${_dbField(_dbLbl('Tipo de recebimento') + _dbVal('Conta Bancária'))}
-          ${_dbField(_dbLbl('Banco') + _dbVal(dados.banco || '—'))}
-          ${_dbField(_dbLbl('Agência / Conta') + _dbVal(`${dados.agencia || '—'} / ${dados.conta || '—'} (${dados.conta_tipo || '—'})`))}
+          ${_dbField(_dbLbl(rt('tipo_receb')) + _dbVal(rt('conta_bancaria')))}
+          ${_dbField(_dbLbl(rt('banco')) + _dbVal(dados.banco || '—'))}
+          ${_dbField(_dbLbl(rt('ag_conta')) + _dbVal(`${dados.agencia || '—'} / ${dados.conta || '—'} (${contaTipoLabel(dados.conta_tipo)})`))}
         `}
-        ${_dbField(_dbLbl('Titular') + _dbVal(dados.titular_nome || '—'))}
-        ${_dbField(_dbLbl('CPF / CNPJ') + _dbVal(dados.titular_documento || '—'))}
+        ${_dbField(_dbLbl(rt('titular')) + _dbVal(dados.titular_nome || '—'))}
+        ${_dbField(_dbLbl(rt('cpf_cnpj')) + _dbVal(dados.titular_documento || '—'))}
       </div>`;
 
     if (!saque_pendente) {
       alteracaoBtn = `
         <button onclick="document.getElementById('dbFormWrap').style.display=''" style="background:transparent;border:1px solid var(--border,#e8e4f4);border-radius:8px;padding:9px 18px;font-size:.85rem;font-weight:600;color:var(--purple,#7B2CFF);cursor:pointer;margin-bottom:1rem">
-          <i class="bi bi-pencil-square"></i> Solicitar Alteração de Dados
+          <i class="bi bi-pencil-square"></i> ${rt('solicitar_alt_dados')}
         </button>`;
     }
   } else if (dados && (dados.status === 'pendente' || dados.status === 'alteracao_pendente')) {
     statusBanner = `
       <div style="background:#fef9c3;border:1px solid #fde047;border-radius:12px;padding:16px;margin-bottom:1rem">
-        <div style="font-weight:700;color:#92400e;margin-bottom:6px"><i class="bi bi-hourglass-split"></i> ${dados.status === 'pendente' ? 'Cadastro em análise' : 'Solicitação de alteração em análise'}</div>
-        <p style="font-size:.85rem;color:#78350f;margin:0">Seus dados bancários estão sendo analisados pela equipe. Aguarde a aprovação.</p>
-        ${dados.motivo_pedido ? `<p style="font-size:.82rem;color:#78350f;margin-top:8px"><strong>Motivo informado:</strong> ${dados.motivo_pedido}</p>` : ''}
+        <div style="font-weight:700;color:#92400e;margin-bottom:6px"><i class="bi bi-hourglass-split"></i> ${dados.status === 'pendente' ? rt('cadastro_analise') : rt('alt_analise')}</div>
+        <p style="font-size:.85rem;color:#78350f;margin:0">${rt('analise_txt')}</p>
+        ${dados.motivo_pedido ? `<p style="font-size:.82rem;color:#78350f;margin-top:8px"><strong>${rt('motivo_inf')}</strong> ${dados.motivo_pedido}</p>` : ''}
         ${dados.tipo === 'pix'
-          ? `<p style="font-size:.82rem;color:#78350f;margin-top:4px"><strong>Chave PIX enviada:</strong> ${dados.pix_chave || '—'} (${tipoPix[dados.pix_tipo] || dados.pix_tipo || '—'})</p>`
-          : `<p style="font-size:.82rem;color:#78350f;margin-top:4px"><strong>Conta enviada:</strong> ${dados.banco || '—'} ag. ${dados.agencia || '—'} / ${dados.conta || '—'}</p>`}
+          ? `<p style="font-size:.82rem;color:#78350f;margin-top:4px"><strong>${rt('chave_enviada')}</strong> ${dados.pix_chave || '—'} (${tipoPix[dados.pix_tipo] || dados.pix_tipo || '—'})</p>`
+          : `<p style="font-size:.82rem;color:#78350f;margin-top:4px"><strong>${rt('conta_enviada')}</strong> ${dados.banco || '—'} ${rt('ag_abrev')} ${dados.agencia || '—'} / ${dados.conta || '—'}</p>`}
       </div>`;
   } else if (dados && dados.status === 'rejeitado') {
     statusBanner = `
       <div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:12px;padding:16px;margin-bottom:1rem">
-        <div style="font-weight:700;color:#991b1b;margin-bottom:6px"><i class="bi bi-x-circle"></i> Dados Rejeitados</div>
-        <p style="font-size:.85rem;color:#7f1d1d;margin:0">Seu pedido foi rejeitado. Preencha o formulário abaixo para enviar novos dados.</p>
+        <div style="font-weight:700;color:#991b1b;margin-bottom:6px"><i class="bi bi-x-circle"></i> ${rt('dados_rejeitados')}</div>
+        <p style="font-size:.85rem;color:#7f1d1d;margin:0">${rt('rejeitado_txt')}</p>
       </div>`;
   } else {
     statusBanner = `
       <div style="background:#f0ebff;border:1px solid #d1c0ff;border-radius:12px;padding:16px;margin-bottom:1rem">
-        <div style="font-weight:700;color:#7B2CFF;margin-bottom:6px"><i class="bi bi-info-circle"></i> Nenhum dado cadastrado</div>
-        <p style="font-size:.85rem;color:#5b21b6;margin:0">Cadastre seus dados bancários para poder solicitar saques.</p>
+        <div style="font-weight:700;color:#7B2CFF;margin-bottom:6px"><i class="bi bi-info-circle"></i> ${rt('nenhum_dado')}</div>
+        <p style="font-size:.85rem;color:#5b21b6;margin:0">${rt('nenhum_dado_txt')}</p>
       </div>`;
   }
 
   const saqueWarning = saque_pendente ? `
     <div style="background:#fef9c3;border:1px solid #fde047;border-radius:10px;padding:12px 16px;margin-bottom:1rem;font-size:.84rem;color:#78350f">
-      <i class="bi bi-lock-fill"></i> <strong>Alteração bloqueada</strong> — há um saque em processamento. Aguarde a conclusão para solicitar alteração dos dados.
+      <i class="bi bi-lock-fill"></i> <strong>${rt('alt_bloq')}</strong> ${rt('alt_bloq_txt')}
     </div>` : '';
 
   const canRequest = !saque_pendente && !(dados && (dados.status === 'pendente' || dados.status === 'alteracao_pendente'));
@@ -1192,7 +1204,7 @@ async function loadDadosBancarios() {
     <div id="dbFormWrap" style="${formWrapStyle}">
       <div class="tcard">
         <div class="tcard-hd" style="padding:14px 16px">
-          <h5><i class="bi bi-pencil-square me-1" style="color:var(--purple,#7B2CFF)"></i> ${isAlt ? 'Solicitar Alteração' : 'Cadastrar Dados Bancários'}</h5>
+          <h5><i class="bi bi-pencil-square me-1" style="color:var(--purple,#7B2CFF)"></i> ${isAlt ? rt('solicitar_alt') : rt('cadastrar_dados')}</h5>
         </div>
         ${_dbForm(dados)}
       </div>
@@ -1231,7 +1243,7 @@ async function enviarDadosBancarios() {
   const titular_doc    = document.getElementById('dbTitularDoc')?.value.trim();
 
   if (!titular_nome || !titular_doc) {
-    erroEl.textContent = 'Nome e CPF/CNPJ do titular são obrigatórios.';
+    erroEl.textContent = rt('err_obrig');
     erroEl.style.display = 'block';
     return;
   }
@@ -1242,17 +1254,17 @@ async function enviarDadosBancarios() {
   if (tipo === 'pix') {
     body.pix_tipo  = document.getElementById('dbPixTipo')?.value;
     body.pix_chave = document.getElementById('dbPixChave')?.value.trim();
-    if (!body.pix_chave) { erroEl.textContent = 'Informe a chave PIX.'; erroEl.style.display = 'block'; return; }
+    if (!body.pix_chave) { erroEl.textContent = rt('err_pix'); erroEl.style.display = 'block'; return; }
   } else {
     body.banco      = document.getElementById('dbBanco')?.value.trim();
     body.agencia    = document.getElementById('dbAgencia')?.value.trim();
     body.conta      = document.getElementById('dbConta')?.value.trim();
     body.conta_tipo = document.getElementById('dbContaTipo')?.value;
-    if (!body.banco || !body.conta) { erroEl.textContent = 'Preencha banco e conta.'; erroEl.style.display = 'block'; return; }
+    if (!body.banco || !body.conta) { erroEl.textContent = rt('err_banco'); erroEl.style.display = 'block'; return; }
   }
 
   btn.disabled    = true;
-  btn.textContent = 'Enviando...';
+  btn.textContent = rt('enviando');
 
   const res  = await fetch('/api/modelo/dados-bancarios/solicitar', {
     method: 'POST',
@@ -1262,10 +1274,10 @@ async function enviarDadosBancarios() {
   const data = await res.json();
 
   if (!res.ok) {
-    erroEl.textContent  = data.erro || 'Erro ao enviar dados.';
+    erroEl.textContent  = data.erro || rt('erro_enviar');
     erroEl.style.display = 'block';
     btn.disabled        = false;
-    btn.textContent     = 'Enviar Dados';
+    btn.textContent     = rt('enviar_dados');
     return;
   }
 
@@ -1274,7 +1286,7 @@ async function enviarDadosBancarios() {
 
   const toast = document.createElement('div');
   toast.style.cssText = `position:fixed;bottom:24px;right:24px;background:#22c55e;color:#fff;padding:14px 22px;border-radius:12px;z-index:9999;font-weight:600;box-shadow:0 4px 20px rgba(0,0,0,.3)`;
-  toast.textContent   = '✓ Dados enviados! Aguarde a aprovação.';
+  toast.textContent   = rt('toast_dados');
   document.body.appendChild(toast);
   setTimeout(() => toast.remove(), 4000);
 }
@@ -1303,29 +1315,29 @@ async function loadTrafego(ym) {
   const drData = labels.map(d => byDay[d].direto);
   const [yyy, mmm] = ym.split('-').map(Number);
 
-  const dayOpts = ['<option value="">Selecione um dia</option>']
-    .concat(labels.map(d => `<option value="${d}">${new Date(d+'T12:00:00').toLocaleDateString('pt-BR')}</option>`)).join('');
+  const dayOpts = [`<option value="">${rt('selecione_dia')}</option>`]
+    .concat(labels.map(d => `<option value="${d}">${new Date(d+'T12:00:00').toLocaleDateString(LOC())}</option>`)).join('');
 
   document.getElementById('trafegoContent').innerHTML = `
     <div class="cards-grid grid-traf">
-      <div class="sc purple"><div class="sc-icon"><i class="bi bi-graph-up-arrow"></i></div><div class="sc-lbl">Total no Mês</div><div class="sc-val" style="color:var(--purple)">${rows.length.toLocaleString('pt-BR')}</div></div>
+      <div class="sc purple"><div class="sc-icon"><i class="bi bi-graph-up-arrow"></i></div><div class="sc-lbl">${rt('total_no_mes_card')}</div><div class="sc-val" style="color:var(--purple)">${rows.length.toLocaleString(LOC())}</div></div>
       <div class="sc" style="background:var(--card)">
-        <div class="sc-lbl">Ver dia específico</div>
+        <div class="sc-lbl">${rt('ver_dia')}</div>
         <select class="csel" id="daySelect" style="width:100%;margin-top:.4rem" onchange="showDayDetail(this.value)">${dayOpts}</select>
       </div>
       <div class="sc" style="background:var(--card)">
-        <div class="sc-lbl">Comparar mês</div>
+        <div class="sc-lbl">${rt('comparar')}</div>
         <select class="csel" style="width:100%;margin-top:.4rem" onchange="loadedSections.delete('trafego');loadTrafego(this.value)">${buildMonthOpts(ym)}</select>
       </div>
     </div>
     <div id="dayDetailCard"></div>
     <div class="chart-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;flex-wrap:wrap;gap:.5rem">
-        <h5 style="margin:0">Acessos por Dia — ${MONFULL[mmm-1]} ${yyy}</h5>
+        <h5 style="margin:0">${rt('acessos_dia')} ${MONFULL[mmm-1]} ${yyy}</h5>
         <div class="traf-legend">
           <div class="traf-leg-item"><div class="leg-dot" style="background:#ff6b81"></div> TikTok</div>
           <div class="traf-leg-item"><div class="leg-dot" style="background:var(--purple)"></div> Instagram</div>
-          <div class="traf-leg-item"><div class="leg-dot" style="background:var(--ok)"></div> Direto</div>
+          <div class="traf-leg-item"><div class="leg-dot" style="background:var(--ok)"></div> ${rt('direto')}</div>
         </div>
       </div>
       <canvas id="trafegoChart" height="100"></canvas>
@@ -1343,7 +1355,7 @@ async function loadTrafego(ym) {
         datasets: [
           { label: 'TikTok',    data: tkData, backgroundColor: 'rgba(255,107,129,.75)', borderRadius: 4 },
           { label: 'Instagram', data: igData, backgroundColor: 'rgba(123,44,255,.75)',   borderRadius: 4 },
-          { label: 'Direto',    data: drData, backgroundColor: 'rgba(34,197,94,.75)',    borderRadius: 4 },
+          { label: rt('direto'), data: drData, backgroundColor: 'rgba(34,197,94,.75)',    borderRadius: 4 },
         ]
       },
       options: {
@@ -1364,15 +1376,15 @@ function showDayDetail(day) {
   const d = window._trafData.byDay[day];
   if (!d) { card.innerHTML = ''; return; }
   const total = Object.values(d).reduce((a,b)=>a+b,0);
-  const dt = new Date(day+'T12:00:00').toLocaleDateString('pt-BR', { weekday:'long', day:'numeric', month:'long' });
+  const dt = new Date(day+'T12:00:00').toLocaleDateString(LOC(), { weekday:'long', day:'numeric', month:'long' });
   card.innerHTML = `
     <div class="tcard" style="border-color:var(--purple);margin-bottom:.75rem">
-      <div class="tcard-hd"><h5 style="display:flex;align-items:center;gap:.45rem"><i class="bi bi-calendar-check" style="color:var(--purple);font-size:1rem;flex-shrink:0"></i>${dt}</h5><span style="font-weight:700;color:var(--purple)">${total} acessos</span></div>
+      <div class="tcard-hd"><h5 style="display:flex;align-items:center;gap:.45rem"><i class="bi bi-calendar-check" style="color:var(--purple);font-size:1rem;flex-shrink:0"></i>${dt}</h5><span style="font-weight:700;color:var(--purple)">${total} ${rt('acessos')}</span></div>
       <div style="display:flex;gap:1.5rem;padding:.85rem 1rem;flex-wrap:wrap">
         <div><span style="color:#ff6b81;font-weight:600">●</span> TikTok: <strong>${d.tiktok}</strong></div>
         <div><span style="color:var(--purple);font-weight:600">●</span> Instagram: <strong>${d.instagram}</strong></div>
-        <div><span style="color:var(--ok);font-weight:600">●</span> Direto: <strong>${d.direto}</strong></div>
-        ${d.outros>0?`<div><span style="color:var(--muted);font-weight:600">●</span> Outros: <strong>${d.outros}</strong></div>`:''}
+        <div><span style="color:var(--ok);font-weight:600">●</span> ${rt('direto')}: <strong>${d.direto}</strong></div>
+        ${d.outros>0?`<div><span style="color:var(--muted);font-weight:600">●</span> ${rt('outros')}: <strong>${d.outros}</strong></div>`:''}
       </div>
     </div>`;
 }
@@ -1389,24 +1401,24 @@ async function loadAssinantes(ym) {
 
   const tbody = rows.length ? rows.map(r => {
     const day = (r.dia||'').split('T')[0];
-    const dt  = day ? new Date(day+'T12:00:00').toLocaleDateString('pt-BR') : '—';
+    const dt  = day ? new Date(day+'T12:00:00').toLocaleDateString(LOC()) : '—';
     return `<tr><td>${dt}</td><td style="text-align:center"><strong style="color:var(--pix)">${r.qtd}</strong></td></tr>`;
-  }).join('') : `<tr><td colspan="2"><div class="empty-st"><i class="bi bi-people"></i><p>Nenhum assinante neste período</p></div></td></tr>`;
+  }).join('') : `<tr><td colspan="2"><div class="empty-st"><i class="bi bi-people"></i><p>${rt('nenhum_assin')}</p></div></td></tr>`;
 
   el.innerHTML = `
     <div class="cards-grid" style="grid-template-columns:1fr;margin-bottom:1rem">
-      <div class="sc blue" style="padding:1.25rem 1.25rem"><div class="sc-icon"><i class="bi bi-people-fill"></i></div><div class="sc-lbl" style="font-size:.8rem">Ativações no Mês</div><div class="sc-val" style="color:var(--pix);font-size:1.6rem">${total}</div></div>
+      <div class="sc blue" style="padding:1.25rem 1.25rem"><div class="sc-icon"><i class="bi bi-people-fill"></i></div><div class="sc-lbl" style="font-size:.8rem">${rt('ativ_mes')}</div><div class="sc-val" style="color:var(--pix);font-size:1.6rem">${total}</div></div>
     </div>
     <div class="tcard">
       <div class="tcard-hd">
-        <h5><i class="bi bi-people-fill me-1" style="color:var(--pix)"></i>Ativações por Dia</h5>
+        <h5><i class="bi bi-people-fill me-1" style="color:var(--pix)"></i>${rt('ativ_dia')}</h5>
         <select class="csel" onchange="loadedSections.delete('assinantes');loadAssinantes(this.value)">${buildMonthOpts(ym)}</select>
       </div>
       <div class="table-resp"><table class="dt">
-        <thead><tr><th>Data</th><th style="text-align:center">Ativações</th></tr></thead>
+        <thead><tr><th>${rt('th_data')}</th><th style="text-align:center">${rt('ativacoes')}</th></tr></thead>
         <tbody>${tbody}</tbody>
       </table></div>
-      <div class="tcard-ft"><span class="ft-lbl">Total no mês</span><span class="ft-val" style="color:var(--pix)">${total}</span></div>
+      <div class="tcard-ft"><span class="ft-lbl">${rt('total_no_mes_lc')}</span><span class="ft-val" style="color:var(--pix)">${total}</span></div>
     </div>
   `;
 }
@@ -1414,11 +1426,16 @@ async function loadAssinantes(ym) {
 // ── INIT ─────────────────────────────────────────────────────────────
 async function init() {
   await carregarHeader();
+  if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r));
+  await whenI18nReady();
+  buildMonthNames();
+  document.documentElement.lang = getCurrentLanguage();
+  applyTranslations();
 
   // Preenche nome/avatar do sidebar com dados do localStorage
   const nome = localStorage.getItem('nome') || localStorage.getItem('user_name') || '';
   const avatar = localStorage.getItem('avatar_url') || localStorage.getItem('avatar') || '';
-  if (nome) document.getElementById('userNameEl').textContent = nome;
+  if (nome) { const un = document.getElementById('userNameEl'); un.removeAttribute('data-i18n'); un.textContent = nome; }
   if (avatar) document.getElementById('avatarEl').innerHTML = `<img src="${avatar}" alt="">`;
   else if (nome) document.getElementById('avatarEl').textContent = nome[0].toUpperCase();
 
@@ -1426,6 +1443,17 @@ async function init() {
 }
 
 init();
+
+// Troca de idioma: refaz textos estáticos e recarrega a seção aberta
+window.addEventListener('languageChanged', () => {
+  buildMonthNames();
+  document.documentElement.lang = getCurrentLanguage();
+  applyTranslations();
+  const ativa = document.querySelector('.section.active');
+  const name = Object.keys(secMap).find(k => secMap[k] === ativa?.id);
+  loadedSections.clear();
+  if (name) loadSection(name);
+});
 </script>
 </body>
 </html>
