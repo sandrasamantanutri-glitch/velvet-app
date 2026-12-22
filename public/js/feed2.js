@@ -79,13 +79,14 @@ function criarCard(modelo) {
   }
 
   // Proxy cuida de tudo: 1) rede social ao vivo  2) BD  3) avatar Velvet
-  let avatarSocial = modelo.avatar || "/assets/avatar.png";
+  // (v=2: descarta as silhuetas cinza que ficaram guardadas nos navegadores)
+  let avatarSocial = foto;
   const mid = modelo.modelo_id || "";
   if (redeAtiva === "instagram" && modelo.instagram) {
-    avatarSocial = `/api/social-photo?p=instagram&h=${encodeURIComponent(modelo.instagram)}&mid=${mid}`;
+    avatarSocial = `/api/social-photo?p=instagram&h=${encodeURIComponent(modelo.instagram)}&mid=${mid}&v=2`;
   } else if (redeAtiva === "tiktok" && modelo.tiktok) {
     const ttHandle = (modelo.tiktok || "").replace(/^@/, "");
-    avatarSocial = `/api/social-photo?p=tiktok&h=${encodeURIComponent(ttHandle)}&mid=${mid}`;
+    avatarSocial = `/api/social-photo?p=tiktok&h=${encodeURIComponent(ttHandle)}&mid=${mid}&v=2`;
   }
 
   // Seguidores da rede ativa
@@ -145,6 +146,13 @@ function criarCard(modelo) {
       </div>
     </div>
   `;
+
+  // Se a foto da rede não abrir de todo, usa a foto da Velvet
+  const imgAvatar = card.querySelector(".card-avatar");
+  imgAvatar.onerror = () => {
+    imgAvatar.onerror = null;
+    imgAvatar.src = foto;
+  };
 
   card.onclick = () => {
     const modeloId = Number(modelo.modelo_id);

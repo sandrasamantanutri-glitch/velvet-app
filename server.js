@@ -4357,7 +4357,7 @@ socket.on("sendConteudo", async ({
       INSERT INTO unread (cliente_id, modelo_id, unread_for, has_unread)
       VALUES ($1, $2, 'cliente', true)
       ON CONFLICT (cliente_id, modelo_id)
-      DO UPDATE SET has_unread = true
+      DO UPDATE SET unread_for = 'cliente', has_unread = true
       `,
       [clienteIdNum, modeloIdNum]
     );
@@ -5459,13 +5459,16 @@ async function syncSocialData(modeloId) {
     if (instagram) igData = await fetchInstagramData(instagram);
     if (tiktok)    ttData = await fetchTikTokData(tiktok);
 
+    // Se uma rede falhou, volta à fila em 1 dia em vez de esperar os 30
+    const falhou = (instagram && !igData) || (tiktok && !ttData);
+
     await db.query(
       `UPDATE modelos_dados SET
         foto_instagram       = COALESCE($1, foto_instagram),
         seguidores_instagram = COALESCE($2, seguidores_instagram),
         foto_tiktok          = COALESCE($3, foto_tiktok),
         seguidores_tiktok    = COALESCE($4, seguidores_tiktok),
-        social_sync_em       = NOW()
+        social_sync_em       = NOW() - CASE WHEN $6::boolean THEN INTERVAL '29 days' ELSE INTERVAL '0' END
        WHERE modelo_id = $5 AND ativo = true`,
       [
         igData?.foto        ?? null,
@@ -5473,6 +5476,7 @@ async function syncSocialData(modeloId) {
         ttData?.foto        ?? null,
         ttData?.seguidores  ?? null,
         modeloId,
+        !!falhou,
       ]
     );
     console.log("[SyncSocial] modelo", modeloId, "sincronizado —",
@@ -5488,9 +5492,14 @@ async function syncSocialData(modeloId) {
 // Cache em memória por 6h; evita depender de URLs externas que expiram
 const _socialPhotoCache = new Map(); // key → { buf, ct, ts }
 const _SOCIAL_PHOTO_TTL = 6 * 60 * 60 * 1000;
+// Redes que não deram foto: espera 30 min antes de tentar de novo, para o feed não ficar lento
+const _socialPhotoSemFoto = new Map(); // key → ts
+const _SOCIAL_PHOTO_ESPERA = 30 * 60 * 1000;
+const { fotoGenerica } = require("./utils/fotoGenerica");
 
 // GET /api/social-photo?p=instagram|tiktok&h=handle&mid=modelo_id
 // Prioridade: 1) rede social ao vivo  2) BD (preenchido manualmente)  3) avatar Velvet
+// A silhueta cinza que as redes devolvem para conta sem foto não conta como foto.
 app.get("/api/social-photo", async (req, res) => {
   const platform  = req.query.p;
   const handle    = (req.query.h || "").replace(/^@/, "").trim();
@@ -5508,6 +5517,7 @@ app.get("/api/social-photo", async (req, res) => {
 
   const axios = require("axios");
 
+  // Lança erro quando não há foto que sirva, para quem chama passar à opção seguinte
   async function serveUrl(photoUrl) {
     const imgRes = await axios.get(photoUrl, {
       responseType: "arraybuffer",
@@ -5516,6 +5526,8 @@ app.get("/api/social-photo", async (req, res) => {
     });
     const buf = Buffer.from(imgRes.data);
     const ct  = imgRes.headers["content-type"] || "image/jpeg";
+    if (/^(text\/|application\/json)/i.test(ct)) throw new Error("resposta não é imagem");
+    if (await fotoGenerica(buf)) throw new Error("conta sem foto (silhueta padrão)");
     _socialPhotoCache.set(key, { buf, ct, ts: Date.now() });
     res.set("Content-Type", ct);
     res.set("Cache-Control", "public, max-age=21600");
@@ -5523,7 +5535,8 @@ app.get("/api/social-photo", async (req, res) => {
   }
 
   // 1) Busca ao vivo na rede social
-  try {
+  const emEspera = Date.now() - (_socialPhotoSemFoto.get(key) || 0) < _SOCIAL_PHOTO_ESPERA;
+  if (!emEspera) try {
     let photoUrl = null;
     if (platform === "instagram") {
       const d = await fetchInstagramData(handle);
@@ -5536,30 +5549,32 @@ app.get("/api/social-photo", async (req, res) => {
   } catch (e) {
     console.warn("[SocialPhoto] rede social falhou:", key, e.message);
   }
+  if (!emEspera) _socialPhotoSemFoto.set(key, Date.now());
 
   // 2) Fallback: foto salva no BD (preenchida manualmente)
+  let avatarVelvet = null;
   if (modeloId) {
     try {
       const dbRow = await db.query(
-        `SELECT foto_instagram, foto_tiktok, avatar
+        `SELECT md.foto_instagram, md.foto_tiktok, COALESCE(NULLIF(m.avatar, ''), NULLIF(m.capa, '')) AS avatar
          FROM modelos m
-         JOIN modelos_dados md ON md.modelo_id = m.id AND md.ativo = true
+         LEFT JOIN modelos_dados md ON md.modelo_id = m.id AND md.ativo = true
          WHERE m.id = $1 LIMIT 1`,
         [modeloId]
       );
       const row = dbRow.rows[0];
-      if (row) {
-        const dbFoto = platform === "instagram" ? row.foto_instagram : row.foto_tiktok;
-        if (dbFoto) return await serveUrl(dbFoto);
-        // 3) Avatar da Velvet
-        if (row.avatar) return await serveUrl(row.avatar);
-      }
+      avatarVelvet = row?.avatar || null;
+      const dbFoto = platform === "instagram" ? row?.foto_instagram : row?.foto_tiktok;
+      // os links das redes expiram: se este já não abrir, segue para a foto da Velvet
+      if (dbFoto) return await serveUrl(dbFoto);
     } catch (e) {
-      console.warn("[SocialPhoto] BD fallback falhou:", e.message);
+      console.warn("[SocialPhoto] BD fallback falhou:", key, e.message);
     }
   }
 
-  res.redirect("/assets/avatar.png");
+  // 3) Foto de perfil da Velvet. Cache curto: a da rede volta assim que existir
+  res.set("Cache-Control", "public, max-age=600");
+  res.redirect(avatarVelvet ? cfMedia.signUrl(avatarVelvet) : "/assets/avatar.png");
 });
 
 // Endpoint admin: POST /api/admin/sync-social  (body: { modelo_id } ou sem body → todos)
@@ -8560,6 +8575,8 @@ if (existeDados.rows.length > 0) {
     ]
   );
 }
+      // Busca seguidores e foto já, sem esperar pelo job das 6h
+      if (instagram || tiktok) setImmediate(() => syncSocialData(modeloId));
       return res.json({ ok: true });
     }
 
@@ -10583,6 +10600,8 @@ app.post("/api/modelo/dados", auth, authModelo, async (req, res) => {
       `,
       [nome_exibicao, modelo_id]
     );
+
+    if (instagram || tiktok) setImmediate(() => syncSocialData(modelo_id));
 
     return res.json({ success: true });
 
@@ -14946,6 +14965,14 @@ app.post("/api/chat/modelo/marcar-lido/:cliente_id", authModelo, async (req, res
       [cliente_id, modelo_id]
     );
 
+    // O contador do topo lê a tabela unread, não messages.lida
+    await db.query(
+      `UPDATE unread SET has_unread = false
+        WHERE cliente_id = $1 AND modelo_id = $2 AND unread_for = 'modelo'`,
+      [cliente_id, modelo_id]
+    );
+    io.to(`inbox_modelo_${modelo_id}`).emit("unreadUpdate");
+
     await db.query(
       `
       UPDATE modelos
@@ -14998,6 +15025,12 @@ app.post("/api/chat/cliente/marcar-lido/:modelo_id", authCliente, async (req, re
         AND sender = 'modelo'
         AND COALESCE(lida, false) = false
       `,
+      [cliente_id, modelo_id]
+    );
+
+    await db.query(
+      `UPDATE unread SET has_unread = false
+        WHERE cliente_id = $1 AND modelo_id = $2 AND unread_for = 'cliente'`,
       [cliente_id, modelo_id]
     );
 

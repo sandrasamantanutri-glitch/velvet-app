@@ -3089,9 +3089,21 @@ router.put("/modelos-dados/:id", authAdmin, async (req, res) => {
       "cidade",
       "instagram",
       "tiktok",
+      "seguidores_instagram",
+      "seguidores_tiktok",
       "vip_preco",
       "classificacao_conteudo"
     ];
+
+    // Seguidores digitados à mão: número inteiro; vazio vale 0 (o card mostra só o ícone)
+    for (const campo of ["seguidores_instagram", "seguidores_tiktok"]) {
+      if (!Object.prototype.hasOwnProperty.call(fields, campo)) continue;
+      const n = Number(fields[campo] || 0);
+      if (!Number.isInteger(n) || n < 0 || n > 2000000000) {
+        return res.status(400).json({ erro: "Seguidores deve ser um número inteiro, sem pontos nem letras" });
+      }
+      fields[campo] = n;
+    }
 
     const antesQ = await db.query(`
       SELECT modelo_id, vip_preco

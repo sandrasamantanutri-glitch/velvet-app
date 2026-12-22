@@ -3585,16 +3585,14 @@ async function carregarModelos(page) {
     tbody.innerHTML = (data.rows || []).map(r => `
       <tr>
         <td>${r.id}</td>
-        <td>${r.nome_exibicao || r.nome}</td>
+        <td><a href="#" title="Entrar no perfil da modelo" style="color:#7B2CFF;font-weight:600" onclick="event.preventDefault(); entrarComoModelo(${r.id})">${escapeHtml(r.nome_exibicao || r.nome)}</a></td>
         <td>${r.email || '—'}</td>
         <td>${r.verificada ? '<span class="badge badge-success">Sim</span>' : '<span class="badge badge-muted">Não</span>'}</td>
         <td>${r.feed ? '<span class="badge badge-success">Sim</span>' : '<span class="badge badge-muted">Não</span>'}</td>
         <td>${r.agencia_nome || '—'}</td>
         <td>
           <button class="btn btn-sm btn-primary" onclick="editarModelo(${r.id})">Editar</button>
-          <button class="btn btn-sm btn-ghost" onclick="verDadosModelo(${r.id})">Dados</button>
-          <button class="btn btn-sm" onclick="entrarComoModelo(${r.id})">Entrar como modelo</button>
-        </td>
+          <button class="btn btn-sm btn-ghost" onclick="verDadosModelo(${r.id})">Dados</button>        </td>
       </tr>
     `).join('') || emptyRow(7);
     buildPagination('paginationModelos', page, data.totalPages || 1, 'carregarModelos');
@@ -3683,7 +3681,9 @@ async function verDadosModelo(id) {
       { name: 'estado', label: 'Estado', value: data.estado },
       { name: 'cidade', label: 'Cidade', value: data.cidade },
       { name: 'instagram', label: 'Instagram', value: data.instagram },
-      { name: 'tiktok', label: 'TikTok', value: data.tiktok }
+      { name: 'seguidores_instagram', label: 'Seguidores no Instagram', type: 'number', step: 1, value: data.seguidores_instagram ?? 0 },
+      { name: 'tiktok', label: 'TikTok', value: data.tiktok },
+      { name: 'seguidores_tiktok', label: 'Seguidores no TikTok', type: 'number', step: 1, value: data.seguidores_tiktok ?? 0 }
     ], () => carregarModelos(1));
   } catch (err) { toast('Erro: ' + err.message, 'error'); }
 }
