@@ -2649,6 +2649,7 @@ router.get("/transacoes-lista", authAgencia, async (req, res) => {
              COALESCE(m.nome_exibicao, m.nome) AS modelo_nome,
              t.cliente_id, t.tipo, t.gateway, t.status,
              t.valor_bruto, t.valor_modelo, t.agency_fee,
+             ${sqlParceiraFee('t')} AS parceira_fee,
              t.created_at, t.disponivel_em
       FROM transacoes_agency t
       JOIN modelos m ON m.id = t.modelo_id

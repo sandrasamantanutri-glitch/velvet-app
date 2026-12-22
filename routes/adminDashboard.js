@@ -3593,6 +3593,8 @@ router.get("/transacoes-agency-cartao", async (req, res) => {
         COALESCE(SUM(CASE WHEN t.status = 'pago' AND (t.disponivel_em > NOW() OR (t.disponivel_em IS NULL AND t.gateway = 'stripe')) THEN t.taxa_gateway ELSE 0 END), 0) AS pendente_gateway,
         COALESCE(SUM(CASE WHEN t.status = 'pago' AND t.disponivel_em IS NOT NULL AND t.disponivel_em <= NOW() THEN t.taxa_gateway ELSE 0 END), 0) AS liberado_gateway,
         COALESCE(SUM(CASE WHEN t.status = 'pago'                                                                                              THEN t.velvet_fee ELSE 0 END), 0) AS total_velvet,
+        COALESCE(SUM(CASE WHEN t.status = 'pago' AND (t.disponivel_em > NOW() OR (t.disponivel_em IS NULL AND t.gateway = 'stripe')) THEN t.velvet_fee ELSE 0 END), 0) AS pendente_velvet,
+        COALESCE(SUM(CASE WHEN t.status = 'pago' AND t.disponivel_em IS NOT NULL AND t.disponivel_em <= NOW() THEN t.velvet_fee ELSE 0 END), 0) AS liberado_velvet,
         COALESCE(SUM(CASE WHEN t.status = 'pago'                                                                                              THEN t.agency_fee ELSE 0 END), 0) AS total_agency,
         COALESCE(SUM(CASE WHEN t.status = 'pago' AND (t.disponivel_em > NOW() OR (t.disponivel_em IS NULL AND t.gateway = 'stripe')) THEN t.agency_fee ELSE 0 END), 0) AS pendente_agency,
         COALESCE(SUM(CASE WHEN t.status = 'pago' AND t.disponivel_em IS NOT NULL AND t.disponivel_em <= NOW() THEN t.agency_fee ELSE 0 END), 0) AS liberado_agency,
@@ -3639,7 +3641,7 @@ router.get("/transacoes-agency-cartao", async (req, res) => {
     }
 
     // Totais = soma de TODAS as linhas do período (sem LIMIT)
-    const totais = { bruto: 0, modelo: 0, pendente_bruto: 0, pendente_modelo: 0, liberado_bruto: 0, liberado_modelo: 0, chargebacks: 0, gateway: 0, pendente_gateway: 0, liberado_gateway: 0, agency: 0, pendente_agency: 0, liberado_agency: 0, parceira: 0, pendente_parceira: 0, liberado_parceira: 0 };
+    const totais = { bruto: 0, modelo: 0, pendente_bruto: 0, pendente_modelo: 0, liberado_bruto: 0, liberado_modelo: 0, chargebacks: 0, gateway: 0, pendente_gateway: 0, liberado_gateway: 0, agency: 0, pendente_agency: 0, liberado_agency: 0, parceira: 0, pendente_parceira: 0, liberado_parceira: 0, velvet: 0, pendente_velvet: 0, liberado_velvet: 0 };
     for (const r of allRows) {
       totais.bruto            += Number(r.total_bruto);
       totais.modelo           += Number(r.total_modelo);
@@ -3657,6 +3659,9 @@ router.get("/transacoes-agency-cartao", async (req, res) => {
       totais.parceira          += Number(r.total_parceira);
       totais.pendente_parceira += Number(r.pendente_parceira);
       totais.liberado_parceira += Number(r.liberado_parceira);
+      totais.velvet            += Number(r.total_velvet);
+      totais.pendente_velvet   += Number(r.pendente_velvet);
+      totais.liberado_velvet   += Number(r.liberado_velvet);
     }
 
     res.json({

@@ -900,23 +900,37 @@
 
     <!-- Painel Cartão (Stripe) -->
     <div id="panelCartao" style="display:none">
-      <div class="kpi-row">
-        <div class="kpi-card purple"><span>Total Bruto</span><strong id="kpi-cartao-bruto">--</strong></div>
-        <div class="kpi-card blue"><span>Total Modelo</span><strong id="kpi-cartao-modelo">--</strong></div>
-        <div class="kpi-card green"><span>Liberado Bruto</span><strong id="kpi-cartao-liberado">--</strong></div>
-        <div class="kpi-card orange"><span>Pendente Bruto</span><strong id="kpi-cartao-pendente">--</strong></div>
-        <div class="kpi-card blue"><span>Liberado Modelo</span><strong id="kpi-cartao-liberado-modelo">--</strong></div>
-        <div class="kpi-card muted"><span>Pendente Modelo</span><strong id="kpi-cartao-pendente-modelo">--</strong></div>
+      <!-- Uma linha por grupo: total, liberado, pendente -->
+      <div class="kpi-row" style="margin-bottom:12px">
+        <div class="kpi-card purple"><span>Bruto Total</span><strong id="kpi-cartao-bruto">--</strong></div>
+        <div class="kpi-card green"><span>Bruto Liberado</span><strong id="kpi-cartao-liberado">--</strong></div>
+        <div class="kpi-card orange"><span>Bruto Pendente</span><strong id="kpi-cartao-pendente">--</strong></div>
         <div class="kpi-card red"><span>Chargebacks</span><strong id="kpi-cartao-chargebacks">--</strong></div>
-        <div class="kpi-card muted"><span>Gateway Total</span><strong id="kpi-cartao-gateway">--</strong></div>
-        <div class="kpi-card green"><span>Gateway Liberado</span><strong id="kpi-cartao-gateway-liberado">--</strong></div>
-        <div class="kpi-card orange"><span>Gateway Pendente</span><strong id="kpi-cartao-gateway-pendente">--</strong></div>
-        <div class="kpi-card muted"><span>Agência Total</span><strong id="kpi-cartao-agency">--</strong></div>
+      </div>
+      <div class="kpi-row" style="margin-bottom:12px">
+        <div class="kpi-card purple"><span>Modelo Total</span><strong id="kpi-cartao-modelo">--</strong></div>
+        <div class="kpi-card green"><span>Modelo Liberado</span><strong id="kpi-cartao-liberado-modelo">--</strong></div>
+        <div class="kpi-card orange"><span>Modelo Pendente</span><strong id="kpi-cartao-pendente-modelo">--</strong></div>
+      </div>
+      <div class="kpi-row" style="margin-bottom:12px">
+        <div class="kpi-card purple"><span>Velvet Total</span><strong id="kpi-cartao-velvet">--</strong></div>
+        <div class="kpi-card green"><span>Velvet Liberado</span><strong id="kpi-cartao-velvet-liberado">--</strong></div>
+        <div class="kpi-card orange"><span>Velvet Pendente</span><strong id="kpi-cartao-velvet-pendente">--</strong></div>
+      </div>
+      <div class="kpi-row" style="margin-bottom:12px">
+        <div class="kpi-card purple"><span>Agência Total</span><strong id="kpi-cartao-agency">--</strong></div>
         <div class="kpi-card green"><span>Agência Liberado</span><strong id="kpi-cartao-agency-liberado">--</strong></div>
         <div class="kpi-card orange"><span>Agência Pendente</span><strong id="kpi-cartao-agency-pendente">--</strong></div>
-        <div class="kpi-card muted col-parceira" style="display:none"><span>Parceira Total</span><strong id="kpi-cartao-parceira">--</strong></div>
-        <div class="kpi-card green col-parceira" style="display:none"><span>Parceira Liberado</span><strong id="kpi-cartao-parceira-liberado">--</strong></div>
-        <div class="kpi-card orange col-parceira" style="display:none"><span>Parceira Pendente</span><strong id="kpi-cartao-parceira-pendente">--</strong></div>
+      </div>
+      <div class="kpi-row col-parceira" style="margin-bottom:12px;display:none">
+        <div class="kpi-card purple"><span>Parceira Total</span><strong id="kpi-cartao-parceira">--</strong></div>
+        <div class="kpi-card green"><span>Parceira Liberado</span><strong id="kpi-cartao-parceira-liberado">--</strong></div>
+        <div class="kpi-card orange"><span>Parceira Pendente</span><strong id="kpi-cartao-parceira-pendente">--</strong></div>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi-card purple"><span>Gateway Total</span><strong id="kpi-cartao-gateway">--</strong></div>
+        <div class="kpi-card green"><span>Gateway Liberado</span><strong id="kpi-cartao-gateway-liberado">--</strong></div>
+        <div class="kpi-card orange"><span>Gateway Pendente</span><strong id="kpi-cartao-gateway-pendente">--</strong></div>
       </div>
       <div class="card">
         <table class="table" id="tableTransacoesCartao">
@@ -945,45 +959,43 @@
         <div class="kpi-card blue">  <span>Modelo Cartão</span><strong id="kg-stripe-modelo">--</strong></div>
         <div class="kpi-card red">   <span>Chargebacks Cartão</span><strong id="kg-stripe-cb">--</strong></div>
       </div>
-      <div class="kpi-row" style="margin-top:8px">
-        <div class="kpi-card orange"><span>Previsto do Mês Ant. p/ este mês — Bruto</span><strong id="kg-pend-ant-bruto">--</strong></div>
-        <div class="kpi-card muted"> <span>Previsto do Mês Ant. p/ este mês — Modelo</span><strong id="kg-pend-ant-modelo">--</strong></div>
-      </div>
-      <div class="kpi-row" style="margin-top:4px">
-        <div class="kpi-card green"><span>Já liberado neste mês (do mês ant.) — Bruto</span><strong id="kg-ja-lib-ant-bruto">--</strong></div>
-        <div class="kpi-card green"><span>Já liberado neste mês (do mês ant.) — Modelo</span><strong id="kg-ja-lib-ant-modelo">--</strong></div>
-      </div>
-      <div class="kpi-row" style="margin-top:8px">
-        <div class="kpi-card orange"><span>Pendente Mês Atual (libera este mês) — Bruto</span><strong id="kg-pend-atual-bruto">--</strong></div>
-        <div class="kpi-card muted"> <span>Pendente Mês Atual (libera este mês) — Modelo</span><strong id="kg-pend-atual-modelo">--</strong></div>
-      </div>
-      <div class="kpi-row" style="margin-top:8px">
-        <div class="kpi-card green"><span>Total a Liberar no Mês — Bruto</span><strong id="kg-liberar-bruto">--</strong></div>
-        <div class="kpi-card green"><span>Total a Liberar no Mês — Modelo</span><strong id="kg-liberar-modelo">--</strong></div>
+      <!-- Coluna esquerda: pendentes (amarelo) · coluna direita: liberados (verde) -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 24px;align-items:start">
+        <div>
+          <h5 style="color:var(--orange);font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px">Pendentes</h5>
+          <div class="kpi-row" style="grid-template-columns:1fr 1fr;margin-bottom:12px">
+            <div class="kpi-card orange"><span>Previsto do Mês Ant. p/ este mês — Bruto</span><strong id="kg-pend-ant-bruto">--</strong></div>
+            <div class="kpi-card orange"><span>Previsto do Mês Ant. p/ este mês — Modelo</span><strong id="kg-pend-ant-modelo">--</strong></div>
+          </div>
+          <div class="kpi-row" style="grid-template-columns:1fr 1fr;margin-bottom:12px">
+            <div class="kpi-card orange"><span>Pendente Mês Atual (libera este mês) — Bruto</span><strong id="kg-pend-atual-bruto">--</strong></div>
+            <div class="kpi-card orange"><span>Pendente Mês Atual (libera este mês) — Modelo</span><strong id="kg-pend-atual-modelo">--</strong></div>
+          </div>
+          <div class="kpi-row" style="grid-template-columns:1fr 1fr;margin-bottom:12px">
+            <div class="kpi-card orange"><span>Total a Liberar no Mês — Bruto</span><strong id="kg-liberar-bruto">--</strong></div>
+            <div class="kpi-card orange"><span>Total a Liberar no Mês — Modelo</span><strong id="kg-liberar-modelo">--</strong></div>
+          </div>
+        </div>
+        <div>
+          <h5 style="color:var(--green);font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px">Liberados</h5>
+          <div class="kpi-row" style="grid-template-columns:1fr 1fr;margin-bottom:12px">
+            <div class="kpi-card green"><span>Já liberado neste mês (do mês ant.) — Bruto</span><strong id="kg-ja-lib-ant-bruto">--</strong></div>
+            <div class="kpi-card green"><span>Já liberado neste mês (do mês ant.) — Modelo</span><strong id="kg-ja-lib-ant-modelo">--</strong></div>
+          </div>
+          <div class="kpi-row" style="grid-template-columns:1fr 1fr;margin-bottom:12px">
+            <div class="kpi-card green"><span>Total já Liberado no Mês — Bruto</span><strong id="kg-ja-liberado-bruto">--</strong></div>
+            <div class="kpi-card green"><span>Total já Liberado no Mês — Modelo</span><strong id="kg-ja-liberado-modelo">--</strong></div>
+          </div>
+        </div>
       </div>
 
-      <h4 style="color:#6c3cf0;font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin:20px 0 8px">Total a Pagar (dia 01)</h4>
-      <div class="kpi-row">
-        <div class="kpi-card purple" style="flex:0 0 auto;min-width:260px">
-          <span>Ganhos Liberados — Modelos</span>
-          <strong id="kg-ganhos-liberados" style="font-size:1.6em">--</strong>
-        </div>
-        <div class="kpi-card blue" style="flex:0 0 auto;min-width:260px">
-          <span>Ganhos Liberados — Velvet</span>
-          <strong id="kg-ganhos-liberados-velvet" style="font-size:1.6em">--</strong>
-        </div>
-        <div class="kpi-card green" style="flex:0 0 auto;min-width:260px">
-          <span>Ganhos Liberados — Agências</span>
-          <strong id="kg-ganhos-liberados-agency" style="font-size:1.6em">--</strong>
-        </div>
-        <div class="kpi-card orange" style="flex:0 0 auto;min-width:260px">
-          <span>Ganhos Liberados — Parceiras</span>
-          <strong id="kg-ganhos-liberados-parceira" style="font-size:1.6em">--</strong>
-        </div>
-        <div class="kpi-card muted" style="flex:0 0 auto;min-width:260px">
-          <span>Ganhos Liberados — Gateway</span>
-          <strong id="kg-ganhos-liberados-gateway" style="font-size:1.6em">--</strong>
-        </div>
+      <h4 style="color:#6c3cf0;font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin:20px 0 8px">Total a Pagar (dia 01) — Ganhos Liberados</h4>
+      <div class="kpi-row" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+        <div class="kpi-card purple"><span>Modelos</span><strong id="kg-ganhos-liberados">--</strong></div>
+        <div class="kpi-card blue"><span>Velvet</span><strong id="kg-ganhos-liberados-velvet">--</strong></div>
+        <div class="kpi-card green"><span>Agências</span><strong id="kg-ganhos-liberados-agency">--</strong></div>
+        <div class="kpi-card orange"><span>Parceiras</span><strong id="kg-ganhos-liberados-parceira">--</strong></div>
+        <div class="kpi-card muted"><span>Gateway</span><strong id="kg-ganhos-liberados-gateway">--</strong></div>
       </div>
 
     </div>

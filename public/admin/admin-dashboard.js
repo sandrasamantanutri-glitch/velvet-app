@@ -4089,7 +4089,10 @@ async function carregarTransacoesCartao(page) {
     $('kpi-cartao-gateway').textContent           = money(data.totais && data.totais.gateway);
     $('kpi-cartao-gateway-liberado').textContent  = money(data.totais && data.totais.liberado_gateway);
     $('kpi-cartao-gateway-pendente').textContent  = money(data.totais && data.totais.pendente_gateway);
-    $('kpi-cartao-agency').textContent            = money(data.totais && data.totais.agency);
+    $('kpi-cartao-velvet').textContent            = money(data.totais && data.totais.velvet);
+    $('kpi-cartao-velvet-liberado').textContent   = money(data.totais && data.totais.liberado_velvet);
+    $('kpi-cartao-velvet-pendente').textContent   = money(data.totais && data.totais.pendente_velvet);
+    $('kpi-cartao-agency').textContent            =money(data.totais && data.totais.agency);
     $('kpi-cartao-agency-liberado').textContent   = money(data.totais && data.totais.liberado_agency);
     $('kpi-cartao-agency-pendente').textContent   = money(data.totais && data.totais.pendente_agency);
     $('kpi-cartao-parceira').textContent          = money(data.totais && data.totais.parceira);
@@ -4183,6 +4186,8 @@ async function carregarGanhos() {
     $('kg-pend-atual-modelo').textContent = money(s.pend_atual_modelo);
     $('kg-liberar-bruto').textContent     = money(s.liberar_bruto);
     $('kg-liberar-modelo').textContent    = money(s.liberar_modelo);
+    $('kg-ja-liberado-bruto').textContent  = money(s.ja_liberado_bruto);
+    $('kg-ja-liberado-modelo').textContent = money(s.ja_liberado_modelo);
 
     $('kg-ganhos-liberados').textContent         = money(data.ganhos_liberados_modelo);
     $('kg-ganhos-liberados-velvet').textContent  = money(data.ganhos_liberados_velvet);

@@ -88,6 +88,10 @@ window.AGENCY_I18N_DICT = {
 "en": "Agency",
 "es": "Agencia"
 },
+"Agência parceira": {
+"en": "Partner agency",
+"es": "Agencia socia"
+},
 "Ainda sem comentários dos VIPs.": {
 "en": "No comments from VIPs yet.",
 "es": "Aún no hay comentarios de los VIP."
@@ -2127,6 +2131,10 @@ window.AGENCY_I18N_DICT = {
 "Valor mensal (mín. R$ 20) *": {
 "en": "Monthly price (min. R$ 20) *",
 "es": "Valor mensual (mín. R$ 20) *"
+},
+"Valor total": {
+"en": "Total amount",
+"es": "Valor total"
 },
 "Valor modelo": {
 "en": "Model amount",

@@ -1323,7 +1323,8 @@ async function carregarTransacoes() {
   const money = v => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   try {
-    const representa = (await perfilAgencia).representa_modelos;
+    const perfil = await perfilAgencia;
+    const representa = perfil.representa_modelos;
     const data = await fetchJSON(`/agency/dashboard/transacoes?${params}`);
     const t = data.totais || {};
 
@@ -1382,9 +1383,18 @@ async function carregarTransacoes() {
       return `<span style="color:#f59e0b;font-weight:600">◷ Libera ${dt}</span>`;
     };
 
+    // Agência com parceira: mostra a parte da agência e a da parceira em cada venda
+    const temParceira = Number(perfil.percentual_parceira) > 0 ||
+      (lista.rows || []).some(r => Number(r.parceira_fee) > 0);
+    const mostraAgencia = !representa || temParceira;
+    const numColunas = 7 + (mostraAgencia ? 1 : 0) + (temParceira ? 2 : 0);
+
     $('tableTransacoes').querySelector('thead').innerHTML = `<tr>
-      <th>Data</th><th>Modelo</th><th>Tipo</th><th>Valor modelo</th>
-      ${representa ? '' : '<th>Agência</th>'}
+      <th>Data</th><th>Modelo</th><th>Tipo</th>
+      ${temParceira ? '<th>Valor total</th>' : ''}
+      <th>Valor modelo</th>
+      ${mostraAgencia ? '<th>Agência</th>' : ''}
+      ${temParceira ? '<th>Agência parceira</th>' : ''}
       <th>Método</th><th>Status</th><th>Cliente</th></tr>`;
 
     const tbody = $('tableTransacoes').querySelector('tbody');
@@ -1395,13 +1405,15 @@ async function carregarTransacoes() {
         <td>${fmtDiaSP(r.created_at)}<br><small style="opacity:.6">${fmtHora(r.created_at)}</small></td>
         <td>${escapeHtml(r.modelo_nome || '—')}</td>
         <td>${tipoBadge(r.tipo)}</td>
+        ${temParceira ? `<td style="font-weight:600;${cb ? 'text-decoration:line-through' : ''}">${money(r.valor_bruto)}</td>` : ''}
         <td style="color:${cor};font-weight:700;${cb ? 'text-decoration:line-through' : ''}">${money(r.valor_modelo)}</td>
-        ${representa ? '' : `<td style="color:#7c3aed;font-weight:600;${cb ? 'text-decoration:line-through' : ''}">${money(r.agency_fee)}</td>`}
+        ${mostraAgencia ? `<td style="color:#7c3aed;font-weight:600;${cb ? 'text-decoration:line-through' : ''}">${money(r.agency_fee)}</td>` : ''}
+        ${temParceira ? `<td style="color:#0369a1;font-weight:600;${cb ? 'text-decoration:line-through' : ''}">${money(r.parceira_fee)}</td>` : ''}
         <td>${gwBadge(r.gateway)}</td>
         <td>${statusCell(r)}</td>
         <td style="opacity:.6">#${r.cliente_id ?? '—'}</td>
       </tr>`;
-    }).join('') || `<tr><td colspan="${representa ? 7 : 8}" style="text-align:center;opacity:0.5">Sem transações</td></tr>`;
+    }).join('') || `<tr><td colspan="${numColunas}" style="text-align:center;opacity:0.5">Sem transações</td></tr>`;
 
     _txTotalPages = lista.totalPages || 1;
     renderTxPagination();
