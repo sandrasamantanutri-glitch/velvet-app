@@ -4090,6 +4090,7 @@ router.get("/modelo-pagamentos/calcular", authAdmin, async (req, res) => {
         FROM transacoes_agency
         WHERE modelo_id = $1
           AND status = 'pago'
+          AND ${SQL_FORA_DO_SAQUE}
           AND (gateway IS DISTINCT FROM 'stripe' OR (disponivel_em IS NOT NULL AND disponivel_em <= NOW()))
           AND EXTRACT(YEAR  FROM CASE WHEN created_at AT TIME ZONE 'America/Sao_Paulo' >= '2026-06-24' THEN disponivel_em AT TIME ZONE 'America/Sao_Paulo' ELSE created_at AT TIME ZONE 'America/Sao_Paulo' END) = $2
           AND EXTRACT(MONTH FROM CASE WHEN created_at AT TIME ZONE 'America/Sao_Paulo' >= '2026-06-24' THEN disponivel_em AT TIME ZONE 'America/Sao_Paulo' ELSE created_at AT TIME ZONE 'America/Sao_Paulo' END) = $3
@@ -4108,7 +4109,7 @@ router.get("/modelo-pagamentos/calcular", authAdmin, async (req, res) => {
       db.query(`
         SELECT
           COALESCE(SUM(valor_modelo) FILTER (WHERE gateway IS DISTINCT FROM 'stripe' OR (disponivel_em IS NOT NULL AND disponivel_em <= NOW())), 0) AS ganhos_disponiveis
-        FROM transacoes_agency WHERE modelo_id = $1 AND status = 'pago'
+        FROM transacoes_agency WHERE modelo_id = $1 AND status = 'pago' AND ${SQL_FORA_DO_SAQUE}
       `, [modelo_id]),
 
       // Dados bancários da modelo
@@ -4369,6 +4370,7 @@ router.post("/modelo-pagamentos", authAdmin, upload.single("recibo"), async (req
       FROM transacoes_agency
       WHERE modelo_id = $1
         AND status = 'pago'
+        AND ${SQL_FORA_DO_SAQUE}
     `, [modeloIdNum]);
 
     const pagosRes = await db.query(`
@@ -4423,6 +4425,7 @@ router.post("/modelo-pagamentos", authAdmin, upload.single("recibo"), async (req
         u.email AS modelo_email,
         COALESCE(ag.percentual_plataforma, 0.20) AS pct_plataforma,
         COALESCE(ag.percentual_agencia, 0) AS pct_agencia,
+        COALESCE((to_jsonb(ag)->>'percentual_parceira')::numeric, 0) AS pct_parceira,
         ag.nome AS agencia_nome
       FROM modelos m
       LEFT JOIN modelos_dados md ON md.modelo_id = m.id
@@ -4453,7 +4456,7 @@ router.post("/modelo-pagamentos", authAdmin, upload.single("recibo"), async (req
     try {
       const pctPlataforma = Number(md.pct_plataforma || 0.20);
       const pctAgencia    = Number(md.pct_agencia    || 0);
-      const pctModelo     = 1 - pctPlataforma - pctAgencia;
+      const pctModelo     = 1 - pctPlataforma - pctAgencia - Number(md.pct_parceira || 0);
       const valorBruto    = pctModelo > 0 ? total / pctModelo : total;
 
       const saquesDoMesRes = await db.query(`
@@ -4546,6 +4549,7 @@ router.get("/modelo-pagamentos/saldo/:modelo_id", authAdmin, async (req, res) =>
       FROM transacoes_agency
       WHERE modelo_id = $1
         AND status = 'pago'
+        AND ${SQL_FORA_DO_SAQUE}
     `, [modelo_id]);
 
     const pagosRes = await db.query(`
@@ -4832,7 +4836,7 @@ router.post("/transacoes-agency/backfill-stripe", authAdmin, async (req, res) =>
 // ── Helper: gerar PDF do recibo com PDFKit ──
 async function saldoAtualModelo(modeloId) {
   const [g, pg, sq] = await Promise.all([
-    db.query(`SELECT COALESCE(SUM(valor_modelo) FILTER (WHERE gateway IS DISTINCT FROM 'stripe' OR (disponivel_em IS NOT NULL AND disponivel_em <= NOW())), 0) AS v FROM transacoes_agency WHERE modelo_id = $1 AND status = 'pago'`, [modeloId]),
+    db.query(`SELECT COALESCE(SUM(valor_modelo) FILTER (WHERE gateway IS DISTINCT FROM 'stripe' OR (disponivel_em IS NOT NULL AND disponivel_em <= NOW())), 0) AS v FROM transacoes_agency WHERE modelo_id = $1 AND status = 'pago' AND ${SQL_FORA_DO_SAQUE}`, [modeloId]),
     db.query(`SELECT ${pagosEfetivosSql('$1')} AS v`, [modeloId]),
     db.query(`SELECT COALESCE(SUM(valor + COALESCE(taxa_saque,0)) FILTER (WHERE status IN ('pago','pendente')), 0) AS v FROM saques WHERE modelo_id = $1`, [modeloId])
   ]);
@@ -5046,6 +5050,7 @@ router.post("/modelo-pagamentos/:id/pagar", authAdmin, async (req, res) => {
         u.email AS modelo_email,
         au.email AS admin_email,
         COALESCE(ag.percentual_agencia, 0)    AS pct_agencia,
+        COALESCE((to_jsonb(ag)->>'percentual_parceira')::numeric, 0) AS pct_parceira,
         COALESCE(ag.percentual_plataforma, 0.20) AS pct_plataforma,
         ag.nome AS agencia_nome
       FROM modelo_pagamentos mp
@@ -5067,7 +5072,7 @@ router.post("/modelo-pagamentos/:id/pagar", authAdmin, async (req, res) => {
     // valor_bruto = gross que os clientes pagaram pelo conteúdo da modelo
     const pctPlataforma = Number(p.pct_plataforma || 0.20);   // sempre 20%
     const pctAgencia    = Number(p.pct_agencia    || 0);       // 0 se sem agência
-    const pctModelo     = 1 - pctPlataforma - pctAgencia;      // ex: 0.70 ou 0.80
+    const pctModelo     = 1 - pctPlataforma - pctAgencia - Number(p.pct_parceira || 0); // ex: 0.70 ou 0.80
 
     const modeloShare  = Number(p.total_geral || 0);           // saldo líquido da modelo
     const valorBruto   = pctModelo > 0 ? modeloShare / pctModelo : modeloShare;
@@ -5280,6 +5285,7 @@ router.get("/modelo-pagamentos/:id/recibo", authAdmin, async (req, res) => {
       FROM transacoes_agency
       WHERE modelo_id = $1
         AND status = 'pago'
+        AND ${SQL_FORA_DO_SAQUE}
         AND (gateway IS DISTINCT FROM 'stripe' OR (disponivel_em IS NOT NULL AND disponivel_em <= NOW()))
         AND EXTRACT(YEAR  FROM CASE WHEN created_at AT TIME ZONE 'America/Sao_Paulo' >= '2026-06-24' THEN disponivel_em AT TIME ZONE 'America/Sao_Paulo' ELSE created_at AT TIME ZONE 'America/Sao_Paulo' END) = $2
         AND EXTRACT(MONTH FROM CASE WHEN created_at AT TIME ZONE 'America/Sao_Paulo' >= '2026-06-24' THEN disponivel_em AT TIME ZONE 'America/Sao_Paulo' ELSE created_at AT TIME ZONE 'America/Sao_Paulo' END) = $3
@@ -5322,7 +5328,7 @@ router.get("/modelo-pagamentos/:id/recibo", authAdmin, async (req, res) => {
     const ganhosBrutos      = midias_bruto + assinaturas_bruto;
     const saldoDoMes        = ganhosBrutos + bonusVal;
     const [ganhosDispRes, pagosDispRes, comprometidosRes] = await Promise.all([
-      db.query(`SELECT COALESCE(SUM(valor_modelo) FILTER (WHERE gateway IS DISTINCT FROM 'stripe' OR (disponivel_em IS NOT NULL AND disponivel_em <= NOW())), 0) AS v FROM transacoes_agency WHERE modelo_id = $1 AND status = 'pago'`, [p.modelo_id]),
+      db.query(`SELECT COALESCE(SUM(valor_modelo) FILTER (WHERE gateway IS DISTINCT FROM 'stripe' OR (disponivel_em IS NOT NULL AND disponivel_em <= NOW())), 0) AS v FROM transacoes_agency WHERE modelo_id = $1 AND status = 'pago' AND ${SQL_FORA_DO_SAQUE}`, [p.modelo_id]),
       db.query(`SELECT ${pagosEfetivosSql('$1')} AS v`, [p.modelo_id]),
       db.query(`SELECT COALESCE(SUM(valor + COALESCE(taxa_saque,0)) FILTER (WHERE status IN ('pago','pendente')), 0) AS v FROM saques WHERE modelo_id = $1`, [p.modelo_id])
     ]);
@@ -5727,6 +5733,17 @@ router.post("/agencias/:id/impersonar", authAdmin, async (req, res) => {
   }
 });
 
+// A divisão de cada venda (em %) tem de somar 100, contando a agência parceira.
+// Devolve a mensagem de erro, ou null se estiver tudo certo.
+function validarPercentuais(agencia, modelo, velvet, parceira = 0) {
+  const valores = [agencia, modelo, velvet, parceira].map(v => Number(v || 0));
+  if (valores.some(v => !Number.isFinite(v) || v < 0)) return "Percentuais devem ser números válidos";
+  const soma = Number(valores.reduce((s, v) => s + v, 0).toFixed(2));
+  if (soma === 100) return null;
+  const [ag, mod, vel, parc] = valores;
+  return `A soma deve ser 100%. Modelo ${mod}% + Agência ${ag}% + Velvet ${vel}%${parc > 0 ? ` + Parceira ${parc}%` : ''} = ${soma}%`;
+}
+
 router.put("/agencias/:id", authAdmin, async (req, res) => {
   try {
     const agenciaId = Number(req.params.id);
@@ -5740,7 +5757,9 @@ router.put("/agencias/:id", authAdmin, async (req, res) => {
     }
 
     const agenciaAtual = await db.query(
-      `SELECT nome, percentual_agencia, percentual_modelo, percentual_plataforma FROM agencias WHERE id = $1`,
+      `SELECT nome, percentual_agencia, percentual_modelo, percentual_plataforma,
+              COALESCE((to_jsonb(a)->>'percentual_parceira')::numeric, 0) * 100 AS pct_parceira
+         FROM agencias a WHERE id = $1`,
       [agenciaId]
     );
 
@@ -5749,6 +5768,11 @@ router.put("/agencias/:id", authAdmin, async (req, res) => {
     }
 
     const { nome, percentual_agencia: percAntigo, percentual_modelo: percModeloAntigo, percentual_plataforma: percPlatAntigo } = agenciaAtual.rows[0];
+
+    const erroPercentuais = validarPercentuais(
+      percentual_agencia, percentual_modelo, percentual_plataforma, agenciaAtual.rows[0].pct_parceira
+    );
+    if (erroPercentuais) return res.status(400).json({ erro: erroPercentuais });
 
     const { rows } = await db.query(`
       UPDATE agencias
@@ -5890,6 +5914,9 @@ router.post("/agencias", authAdmin, async (req, res) => {
     if (isNaN(percentual_agencia) || isNaN(percentual_modelo) || isNaN(percentual_plataforma)) {
       return res.status(400).json({ erro: "Percentuais devem ser números válidos" });
     }
+
+    const erroPercentuais = validarPercentuais(percentual_agencia, percentual_modelo, percentual_plataforma);
+    if (erroPercentuais) return res.status(400).json({ erro: erroPercentuais });
 
     // Hash da senha com bcrypt
     const senhaHash = await bcrypt.hash(senha, 10);
@@ -7049,14 +7076,17 @@ router.get("/saldo-modelo/:id", authAdmin, async (req, res) => {
         SELECT
           COALESCE(SUM(valor_modelo), 0) AS ganhos_geral,
           COALESCE(SUM(valor_modelo) FILTER (
-            WHERE gateway IS DISTINCT FROM 'stripe' OR (disponivel_em IS NOT NULL AND disponivel_em <= NOW())
+            WHERE ${SQL_FORA_DO_SAQUE}
+              AND (gateway IS DISTINCT FROM 'stripe' OR (disponivel_em IS NOT NULL AND disponivel_em <= NOW()))
           ), 0) AS ganhos_liberados,
           COALESCE(SUM(valor_modelo) FILTER (
-            WHERE gateway IS DISTINCT FROM 'stripe'
+            WHERE ${SQL_FORA_DO_SAQUE}
+              AND gateway IS DISTINCT FROM 'stripe'
               AND DATE_TRUNC('month', created_at AT TIME ZONE 'America/Sao_Paulo') = DATE_TRUNC('month', NOW() AT TIME ZONE 'America/Sao_Paulo')
           ), 0)
           + COALESCE(SUM(valor_modelo) FILTER (
-            WHERE gateway = 'stripe'
+            WHERE ${SQL_FORA_DO_SAQUE}
+              AND gateway = 'stripe'
               AND disponivel_em IS NOT NULL AND disponivel_em <= NOW()
               AND DATE_TRUNC('month', disponivel_em AT TIME ZONE 'America/Sao_Paulo') = DATE_TRUNC('month', NOW() AT TIME ZONE 'America/Sao_Paulo')
           ), 0) AS ganhos_liberados_mes

@@ -6917,13 +6917,13 @@ app.get("/api/modelo/painel/geral", authModelo, async (req, res) => {
           WHERE gateway IS DISTINCT FROM 'stripe' OR (disponivel_em IS NOT NULL AND disponivel_em <= NOW())
         ), 0) AS total
         FROM transacoes_agency
-        WHERE modelo_id = $1 AND status = 'pago'
+        WHERE modelo_id = $1 AND status = 'pago' AND ${SQL_FORA_DO_SAQUE}
       `, [mid]),
       // Ganhos pendentes (stripe ainda não liberado)
       db.query(`
         SELECT COALESCE(SUM(valor_modelo), 0) AS total
         FROM transacoes_agency
-        WHERE modelo_id = $1 AND status = 'pago'
+        WHERE modelo_id = $1 AND status = 'pago' AND ${SQL_FORA_DO_SAQUE}
           AND (disponivel_em > NOW() OR (disponivel_em IS NULL AND gateway = 'stripe'))
       `, [mid]),
       // Total já pago via modelo_pagamentos
@@ -7018,13 +7018,13 @@ app.get("/api/modelo/painel/meubanco", authModelo, bloquearSeAgenciaPaga, async 
           WHERE gateway IS DISTINCT FROM 'stripe' OR (disponivel_em IS NOT NULL AND disponivel_em <= NOW())
         ), 0) AS total
         FROM transacoes_agency
-        WHERE modelo_id = $1 AND status = 'pago'
+        WHERE modelo_id = $1 AND status = 'pago' AND ${SQL_FORA_DO_SAQUE}
       `, [mid]),
       // Ganhos pendentes (stripe ainda não liberado)
       db.query(`
         SELECT COALESCE(SUM(valor_modelo), 0) AS total
         FROM transacoes_agency
-        WHERE modelo_id = $1 AND status = 'pago'
+        WHERE modelo_id = $1 AND status = 'pago' AND ${SQL_FORA_DO_SAQUE}
           AND (disponivel_em > NOW() OR (disponivel_em IS NULL AND gateway = 'stripe'))
       `, [mid]),
       // Total já pago via modelo_pagamentos

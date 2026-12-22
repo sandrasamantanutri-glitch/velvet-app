@@ -88,6 +88,30 @@ window.AGENCY_I18N_DICT = {
 "en": "Agency",
 "es": "Agencia"
 },
+"Faturado como Parceira": {
+"en": "Earned as Partner",
+"es": "Facturado como Socia"
+},
+"Total da Agência (com parceria)": {
+"en": "Agency Total (with partnership)",
+"es": "Total de la Agencia (con alianza)"
+},
+"Ganhos como Parceira": {
+"en": "Earnings as Partner",
+"es": "Ganancias como Socia"
+},
+"Vendas da agência": {
+"en": "Agency sales",
+"es": "Ventas de la agencia"
+},
+"Ganho da parceria": {
+"en": "Partnership earnings",
+"es": "Ganancia de la alianza"
+},
+"Faturamento Geral como Parceira": {
+"en": "Total Revenue as Partner",
+"es": "Facturación General como Socia"
+},
 "Agência parceira": {
 "en": "Partner agency",
 "es": "Agencia socia"

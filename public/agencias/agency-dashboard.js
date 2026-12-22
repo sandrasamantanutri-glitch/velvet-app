@@ -587,6 +587,7 @@ pageLoaders.agency = async function () {
     ` : emptyRow(5);
 
     if (agencia) {
+      _pctParceira = Number((Number((await perfilAgencia).percentual_parceira || 0) * 100).toFixed(2));
       const inpVelvet = $('inputPercentualVelvet');
       const inpAg = $('inputPercentualAgencia');
       const inpMod = $('inputPercentualModelo');
@@ -600,13 +601,15 @@ pageLoaders.agency = async function () {
   }
 };
 
+let _pctParceira = 0; // % da agência parceira, definido pela Velvet
+
 function atualizarSoma() {
   const ag     = Number($('inputPercentualAgencia')?.value || 0);
   const mod    = Number($('inputPercentualModelo')?.value || 0);
   const velvet = Number($('inputPercentualVelvet')?.value || 0);
 
-  const maxDisponivel = 100 - velvet;
-  const total = velvet + ag + mod;
+  const maxDisponivel = Number((100 - velvet - _pctParceira).toFixed(2));
+  const total = velvet + _pctParceira + ag + mod;
 
   const info = $('percentualSomaInfo');
   if (!info) return;
@@ -619,7 +622,7 @@ function atualizarSoma() {
     info.textContent = `✔ Perfeito: ${total.toFixed(2)}%`;
   } else {
     info.style.color = 'var(--text-muted)';
-    info.textContent = `Total: ${total.toFixed(2)}% (Velvet ${velvet}% + Agência ${ag}% + Modelo ${mod}%)`;
+    info.textContent = `Total: ${total.toFixed(2)}% (Velvet ${velvet}%${_pctParceira > 0 ? ` + Parceira ${_pctParceira}%` : ''} + Agência ${ag}% + Modelo ${mod}%)`;
   }
 }
 
@@ -630,9 +633,9 @@ async function salvarPercentuais(e) {
   const mod    = Number($('inputPercentualModelo').value);
   const velvet = Number($('inputPercentualVelvet')?.value || 0);
 
-  if (ag + mod > (100 - velvet)) {
+  if (Number((ag + mod + velvet + _pctParceira).toFixed(2)) > 100) {
     toast(
-      `Soma inválida: Velvet ${velvet}% + Agência ${ag}% + Modelo ${mod}% = ${velvet + ag + mod}%`,
+      `Soma inválida: Velvet ${velvet}%${_pctParceira > 0 ? ` + Parceira ${_pctParceira}%` : ''} + Agência ${ag}% + Modelo ${mod}% = ${velvet + _pctParceira + ag + mod}%`,
       'error'
     );
     return;
@@ -673,6 +676,48 @@ async function resetSenha() {
 
 let fechamentosAgencyCache = [];
 
+// Cards e tabela dos ganhos como parceira (vazio para quem não tem parceria no mês)
+function cardsParceriaFechamento(f, card) {
+  if (!(Number(f.total_parceria) > 0) && !_parcerias.length) return '';
+  const proprio = Number(_fechRep ? f.total_modelo : f.total_agencia) || 0;
+  return card('Faturado como Parceira', f.total_parceria) +
+         card('Total da Agência (com parceria)', proprio + Number(f.total_parceria || 0));
+}
+
+function tabelaParceriaFechamento(f) {
+  const linhas = f.parceria_detalhe || [];
+  if (!linhas.length) return '';
+  return `
+    <h3 style="margin:24px 0 8px">Ganhos como Parceira</h3>
+    <table class="table">
+      <thead><tr><th>Agência</th><th>Vendas da agência</th><th>Ganho da parceria</th></tr></thead>
+      <tbody>${linhas.map(d => `
+        <tr><td>${escapeHtml(d.nome)}</td><td>${money(d.vendas)}</td><td>${money(d.ganho)}</td></tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+// Coluna "Parceira" e card do total geral, só para agências que são parceiras de outra
+function prepararColunaParceria(mostrar, totalGeral) {
+  const cab = $('tableFechamento').querySelector('thead tr');
+  let th = $('thFechParceria');
+  if (mostrar && !th) {
+    th = document.createElement('th');
+    th.id = 'thFechParceria';
+    th.textContent = 'Parceira';
+    cab.insertBefore(th, cab.children[_fechRep ? 3 : 4]);
+  }
+  if (th) th.style.display = mostrar ? '' : 'none';
+
+  let kpi = $('kpi-fat-geral-parceria');
+  if (mostrar && !kpi) {
+    $('page-fechamento').querySelector('.kpi-row').insertAdjacentHTML('beforeend',
+      '<div class="kpi-card orange"><span>Faturamento Geral como Parceira</span><strong id="kpi-fat-geral-parceria">--</strong></div>');
+    kpi = $('kpi-fat-geral-parceria');
+  }
+  if (kpi) kpi.textContent = money(totalGeral);
+}
+
 pageLoaders.fechamento = async function () {
   await perfilAgencia;
   try {
@@ -682,6 +727,11 @@ pageLoaders.fechamento = async function () {
     $('kpi-fat-geral-modelo').textContent = money(data.totais_gerais?.faturamento_modelo);
     if (!_fechRep) $('kpi-fat-geral-agencia').textContent = money(data.totais_gerais?.faturamento_agencia);
 
+    const totalParceria = Number(data.totais_gerais?.faturamento_parceria) || 0;
+    const ehParceira = _parcerias.length > 0 || totalParceria > 0;
+    prepararColunaParceria(ehParceira, totalParceria);
+    const tdParceria = r => ehParceira ? `<td>${money(r.total_parceria)}</td>` : '';
+
     const tbody = $('tableFechamento').querySelector('tbody');
     if (_fechRep) {
       tbody.innerHTML = fechamentosAgencyCache.map(r => `
@@ -689,10 +739,11 @@ pageLoaders.fechamento = async function () {
           <td>${r.ano}</td>
           <td>${r.mes}</td>
           <td>${money(r.total_modelo)}</td>
+          ${tdParceria(r)}
           <td>${fmtDateTime(r.created_at)}</td>
           <td><button class="btn btn-primary" onclick="abrirDetalheFechamentoAgency(${r.id})">Ver detalhe</button></td>
         </tr>
-      `).join('') || emptyRow(5);
+      `).join('') || emptyRow(ehParceira ? 6 : 5);
       return;
     }
     tbody.innerHTML = fechamentosAgencyCache.map(r => `
@@ -701,13 +752,14 @@ pageLoaders.fechamento = async function () {
         <td>${r.mes}</td>
         <td>${money(r.total_bruto)}</td>
         <td>${money(r.total_agencia)}</td>
+        ${tdParceria(r)}
         <td>${money(r.total_modelo)}</td>
         <td>${money(r.total_bruto_midia)}</td>
         <td>${money(r.total_bruto_assinatura)}</td>
         <td>${fmtDateTime(r.created_at)}</td>
         <td><button class="btn btn-primary" onclick="abrirDetalheFechamentoAgency(${r.id})">Ver detalhe</button></td>
       </tr>
-    `).join('') || emptyRow(9);
+    `).join('') || emptyRow(ehParceira ? 10 : 9);
   } catch (err) {
     console.error('Erro fechamento:', err);
     toast('Erro ao carregar fechamentos', 'error');
@@ -745,8 +797,11 @@ async function abrirDetalheFechamentoAgency(id) {
          <div class="kpi-card green"><span>Faturado Modelos</span><strong>${money(f.total_modelo)}</strong></div>`;
     const sufixo = rep ? ` (${rep.pct}%)` : '';
 
+    const kpisParceria = cardsParceriaFechamento(f, (titulo, valor) =>
+      `<div class="kpi-card orange"><span>${titulo}</span><strong>${money(valor)}</strong></div>`);
+
     $('fechDetalheCorpo').innerHTML = `
-      <div class="kpi-row">${kpis}</div>
+      <div class="kpi-row">${kpis}${kpisParceria}</div>
       <table class="table">
         <thead><tr><th>Modelo</th><th>Mídias${sufixo}</th><th>Assinaturas${sufixo}</th><th>Total</th></tr></thead>
         <tbody>
@@ -760,6 +815,7 @@ async function abrirDetalheFechamentoAgency(id) {
           `).join('') || emptyRow(4)}
         </tbody>
       </table>
+      ${tabelaParceriaFechamento(f)}
     `;
 
     openModal('modalFechamentoDetalhe');
@@ -820,6 +876,8 @@ function imprimirFechamentoAgency() {
         ? `<div class="card"><div class="card-label">Faturamento ${escapeHtml(_fechRep.nome)} (${_fechRep.pct}%)</div><div class="card-value purple">${money(f.total_modelo)}</div></div>`
         : `<div class="card"><div class="card-label">Faturado Agência</div><div class="card-value purple">${money(f.total_agencia)}</div></div>
       <div class="card"><div class="card-label">Faturado Modelos</div><div class="card-value green">${money(f.total_modelo)}</div></div>`}
+      ${cardsParceriaFechamento(f, (titulo, valor) =>
+        `<div class="card"><div class="card-label">${titulo}</div><div class="card-value purple">${money(valor)}</div></div>`)}
     </div>
 
     <h2>Detalhamento por Modelo</h2>
@@ -836,6 +894,7 @@ function imprimirFechamentoAgency() {
         `).join('')}
       </tbody>
     </table>
+    ${tabelaParceriaFechamento(f)}
   </body></html>`);
   win.document.close();
   win.focus();

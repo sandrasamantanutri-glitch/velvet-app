@@ -555,12 +555,15 @@ router.put("/agency/percentuais", authAgencia, async (req, res) => {
 
     // busca o percentual da plataforma definido para esta agência
     const { rows: agRows } = await db.query(
-      `SELECT COALESCE(percentual_plataforma, 0.30) AS percentual_plataforma FROM agencias WHERE id = $1`,
+      `SELECT COALESCE(percentual_plataforma, 0.30) AS percentual_plataforma,
+              COALESCE((to_jsonb(a)->>'percentual_parceira')::numeric, 0) AS percentual_parceira
+         FROM agencias a WHERE id = $1`,
       [agenciaId]
     );
     const pPlat = Number(agRows[0]?.percentual_plataforma || 0.30);
     const pPlatPct = +(pPlat * 100).toFixed(2);
-    const maxDisponivel = +(100 - pPlatPct).toFixed(2);
+    const pParcPct = +(Number(agRows[0]?.percentual_parceira || 0) * 100).toFixed(2);
+    const maxDisponivel = +(100 - pPlatPct - pParcPct).toFixed(2);
 
     // validação básica
     if (isNaN(ag) || ag < 0 || ag > maxDisponivel) {
@@ -574,7 +577,7 @@ router.put("/agency/percentuais", authAgencia, async (req, res) => {
     // validação em %
     if (+(ag + mod).toFixed(2) > maxDisponivel) {
       return res.status(400).json({
-        erro: `A soma não pode ultrapassar 100%. Velvet: ${pPlatPct}% + Agência: ${ag}% + Modelo: ${mod}% = ${+(pPlatPct + ag + mod).toFixed(2)}%`
+        erro: `A soma não pode ultrapassar 100%. Velvet: ${pPlatPct}%${pParcPct > 0 ? ` + Parceira: ${pParcPct}%` : ''} + Agência: ${ag}% + Modelo: ${mod}% = ${+(pPlatPct + pParcPct + ag + mod).toFixed(2)}%`
       });
     }
 
@@ -681,6 +684,58 @@ async function calcularFechamentoAgencia(agenciaId, ano, mes) {
   return { totais: totaisQ.rows[0], porModelo: porModeloQ.rows };
 }
 
+// Ganhos desta agência como parceira de outras, no mês, separados por agência de origem.
+// Mesma regra de caixa do fechamento e do valor a pagar no admin.
+async function calcularParceriaAgencia(agenciaId, ano, mes) {
+  const { rows } = await db.query(`
+    SELECT
+      a.id AS agencia_id,
+      COALESCE(a.nome, 'Outras') AS nome,
+      COALESCE(SUM(t.valor_bruto), 0) AS vendas,
+      COALESCE(SUM(${sqlParceiraFee('t')}), 0) AS ganho
+    FROM transacoes_agency t
+    LEFT JOIN modelos m ON m.id = t.modelo_id
+    LEFT JOIN agencias a ON a.id = m.agencia_id
+    WHERE (to_jsonb(t)->>'agencia_parceira_id')::int = $1
+      AND t.status = 'pago'
+      AND (
+        (t.gateway IS DISTINCT FROM 'stripe'
+          AND TO_CHAR(t.created_at AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM') = $2)
+        OR
+        (t.gateway = 'stripe' AND t.disponivel_em <= NOW()
+          AND TO_CHAR(t.disponivel_em AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM') = $2)
+      )
+    GROUP BY a.id, a.nome
+    ORDER BY ganho DESC
+  `, [agenciaId, `${ano}-${String(mes).padStart(2, '0')}`]);
+
+  return rows.map(r => ({
+    agencia_id: r.agencia_id, nome: r.nome, vendas: Number(r.vendas), ganho: Number(r.ganho)
+  }));
+}
+
+// Grava a parceria no fechamento. Sem a coluna (migração add_parceria_fechamento_agency.sql
+// ainda não aplicada) o fechamento é gerado na mesma e a parceria é calculada na consulta.
+async function gravarParceriaFechamento(fechamentoId, agenciaId, ano, mes) {
+  const detalhe = await calcularParceriaAgencia(agenciaId, ano, mes);
+  try {
+    await db.query(
+      "UPDATE fechamento_mensal_agency SET parceria_detalhe = $1::jsonb WHERE id = $2",
+      [JSON.stringify(detalhe), fechamentoId]
+    );
+  } catch (err) {
+    if (err.code !== "42703") throw err; // coluna inexistente
+    console.warn("[Fechamento Agência] coluna parceria_detalhe ainda não existe");
+  }
+}
+
+// Acrescenta parceria_detalhe e total_parceria a um fechamento
+async function comParceria(f) {
+  const detalhe = f.parceria_detalhe ?? await calcularParceriaAgencia(f.agencia_id, f.ano, f.mes);
+  const total = detalhe.reduce((s, d) => s + Number(d.ganho || 0), 0);
+  return { ...f, parceria_detalhe: detalhe, total_parceria: Number(total.toFixed(2)) };
+}
+
 // Gera (grava) o fechamento de um ano/mês para uma agência. Não duplica se já existir.
 async function gerarFechamentoAgencia(agenciaId, ano, mes, despesaChatter = null) {
   despesaChatter = 0;
@@ -716,6 +771,8 @@ async function gerarFechamentoAgencia(agenciaId, ano, mes, despesaChatter = null
     `, [fechamento.id, m.modelo_id, m.total_midias, m.total_assinaturas, m.total_geral]);
   }
 
+  await gravarParceriaFechamento(fechamento.id, agenciaId, ano, mes);
+
   return fechamento;
 }
 
@@ -740,9 +797,12 @@ router.get("/fechamentos-agency", authAgencia, async (req, res) => {
       )
     ]);
 
+    const rows = await Promise.all(listaQ.rows.map(comParceria));
+    const faturamento_parceria = Number(rows.reduce((s, r) => s + r.total_parceria, 0).toFixed(2));
+
     res.json({
-      rows: listaQ.rows,
-      totais_gerais: totaisGeraisQ.rows[0]
+      rows,
+      totais_gerais: { ...totaisGeraisQ.rows[0], faturamento_parceria }
     });
   } catch (err) {
     console.error("Erro ao buscar fechamentos:", err);
@@ -802,6 +862,8 @@ router.post("/fechamentos-agency/:id/recalcular", authAgencia, async (req, res) 
       `, [req.params.id, m.modelo_id, m.total_midias, m.total_assinaturas, m.total_geral]);
     }
 
+    await gravarParceriaFechamento(req.params.id, agenciaId, ano, mes);
+
     const updated = await db.query(
       "SELECT * FROM fechamento_mensal_agency WHERE id = $1", [req.params.id]
     );
@@ -830,7 +892,7 @@ router.get("/fechamentos-agency/:id", authAgencia, async (req, res) => {
       ORDER BY fm.total_geral DESC
     `, [req.params.id]);
 
-    res.json({ ...fechQ.rows[0], modelos: modelosQ.rows });
+    res.json({ ...(await comParceria(fechQ.rows[0])), modelos: modelosQ.rows });
   } catch (err) {
     console.error("Erro ao buscar detalhe do fechamento:", err);
     res.status(500).json({ erro: "Erro interno" });
