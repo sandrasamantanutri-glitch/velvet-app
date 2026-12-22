@@ -4002,7 +4002,9 @@ async function carregarTransacoes(page) {
     $('kpi-modelo').textContent         = money(data.totais?.modelo);
     $('kpi-velvet').textContent         = money(data.totais?.velvet);
     $('kpi-agency').textContent         = money(data.totais?.agency);
+    $('kpi-parceira').textContent       = money(data.totais?.parceira);
     $('kpi-gateway').textContent        = money(data.totais?.gateway);
+    const temParceira = Number(data.totais?.parceira) > 0;
     $('kpi-chargebacks').textContent = money(data.totais?.chargebacks);
 
     // Helper: "YYYY-MM-DD" → "DD/MM"
@@ -4022,16 +4024,25 @@ async function carregarTransacoes(page) {
         <td>${money(r.total_modelo)}</td>
         <td>${money(r.total_velvet)}</td>
         <td>${money(r.total_agencia)}</td>
+        <td class="col-parceira">${money(r.total_parceira)}</td>
         <td>${money(r.total_gateway)}</td>
         <td>${r.total_chargebacks > 0 ? `<span class="badge badge-danger">${money(r.total_chargebacks)}</span>` : '—'}</td>
       </tr>`
-    ).join('') || emptyRow(8);
+    ).join('') || emptyRow(temParceira ? 9 : 8);
+    _mostrarParceira('panelPix', temParceira);
 
     const libPanel = $('liberacoesStripePanel');
     if (libPanel) { libPanel.style.display = 'none'; libPanel.innerHTML = ''; }
 
     buildPagination('paginationTransacoes', page, data.totalPages || 1, 'carregarTransacoes');
   } catch (err) { console.error('Erro transações:', err); }
+}
+
+// Coluna e cards da agência parceira só aparecem quando há parceria no período.
+function _mostrarParceira(painelId, mostrar) {
+  $(painelId).querySelectorAll('.col-parceira').forEach(el => {
+    el.style.display = mostrar ? '' : 'none';
+  });
 }
 
 function _isoToDDMM(s) {
@@ -4081,6 +4092,10 @@ async function carregarTransacoesCartao(page) {
     $('kpi-cartao-agency').textContent            = money(data.totais && data.totais.agency);
     $('kpi-cartao-agency-liberado').textContent   = money(data.totais && data.totais.liberado_agency);
     $('kpi-cartao-agency-pendente').textContent   = money(data.totais && data.totais.pendente_agency);
+    $('kpi-cartao-parceira').textContent          = money(data.totais && data.totais.parceira);
+    $('kpi-cartao-parceira-liberado').textContent = money(data.totais && data.totais.liberado_parceira);
+    $('kpi-cartao-parceira-pendente').textContent = money(data.totais && data.totais.pendente_parceira);
+    var temParceira = Number(data.totais && data.totais.parceira) > 0;
 
     console.log('[cartao frontend] rows:', data.rows && data.rows.length, '| row[0]:', data.rows && data.rows[0]);
 
@@ -4112,22 +4127,31 @@ async function carregarTransacoesCartao(page) {
         var agCell = agTotal > 0
           ? (money(agTotal) + (agLiberado > 0 ? '<br><small style="color:#16a34a;opacity:.85">' + money(agLiberado) + ' lib.</small>' : '') + (agPendente > 0 ? '<br><small style="color:#d97706;opacity:.85">' + money(agPendente) + ' pend.</small>' : ''))
           : '—';
+        var paTotal    = Number(r.total_parceira);
+        var paLiberado = Number(r.liberado_parceira);
+        var paPendente = Number(r.pendente_parceira);
+        var paCell = paTotal > 0
+          ? (money(paTotal) + (paLiberado > 0 ? '<br><small style="color:#16a34a;opacity:.85">' + money(paLiberado) + ' lib.</small>' : '') + (paPendente > 0 ? '<br><small style="color:#d97706;opacity:.85">' + money(paPendente) + ' pend.</small>' : ''))
+          : '—';
         html += '<tr' + rowBg + '>' +
           '<td>' + _isoToDDMM(r.dia_compra) + '</td>' +
           '<td>' + modeloNome + '</td>' +
           '<td>' + money(r.total_bruto)  + '</td>' +
           '<td>' + money(r.total_modelo) + '</td>' +
+          '<td>' + money(r.total_velvet) + '</td>' +
+          '<td>' + agCell + '</td>' +
+          '<td class="col-parceira">' + paCell + '</td>' +
+          '<td>' + gwCell + '</td>' +
           '<td>' + cbCell + '</td>' +
           '<td>' + pendCell + '</td>' +
-          '<td>' + gwCell + '</td>' +
-          '<td>' + agCell + '</td>' +
           '<td style="white-space:nowrap">' + _renderLiberado(r) + '</td>' +
           '</tr>';
       } catch (rowErr) { console.error('[cartao] erro na linha ' + i, rowErr, rows[i]); }
     }
 
     var tbody = $('tableTransacoesCartao') && $('tableTransacoesCartao').querySelector('tbody');
-    if (tbody) tbody.innerHTML = html || emptyRow(9);
+    if (tbody) tbody.innerHTML = html || emptyRow(temParceira ? 11 : 10);
+    _mostrarParceira('panelCartao', temParceira);
 
     buildPagination('paginationCartao', page, data.totalPages || 1, 'carregarTransacoesCartao');
   } catch (err) { console.error('Erro transações cartão:', err); }
@@ -4163,6 +4187,7 @@ async function carregarGanhos() {
     $('kg-ganhos-liberados').textContent         = money(data.ganhos_liberados_modelo);
     $('kg-ganhos-liberados-velvet').textContent  = money(data.ganhos_liberados_velvet);
     $('kg-ganhos-liberados-agency').textContent  = money(data.ganhos_liberados_agency);
+    $('kg-ganhos-liberados-parceira').textContent = money(data.ganhos_liberados_parceira);
     $('kg-ganhos-liberados-gateway').textContent = money(data.ganhos_liberados_gateway);
   } catch (err) { console.error('Erro ganhos conciliação:', err); }
 }

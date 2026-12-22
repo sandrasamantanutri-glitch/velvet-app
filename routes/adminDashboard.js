@@ -3467,7 +3467,8 @@ router.get("/transacoes-agency", async (req, res) => {
         COALESCE(SUM(t.valor_bruto),  0) AS bruto,
         COALESCE(SUM(t.valor_modelo), 0) AS modelo,
         COALESCE(SUM(t.velvet_fee),   0) AS velvet,
-        COALESCE(SUM(${sqlTotalAgencias('t')}),   0) AS agency,
+        COALESCE(SUM(t.agency_fee),   0) AS agency,
+        COALESCE(SUM(${sqlParceiraFee('t')}), 0) AS parceira,
         COALESCE(SUM(t.taxa_gateway), 0) AS gateway
       FROM transacoes_agency t
       INNER JOIN modelos m ON m.id = t.modelo_id
@@ -3514,7 +3515,8 @@ router.get("/transacoes-agency", async (req, res) => {
         COALESCE(SUM(t.valor_bruto),  0) AS total_bruto,
         COALESCE(SUM(t.valor_modelo), 0) AS total_modelo,
         COALESCE(SUM(t.velvet_fee),   0) AS total_velvet,
-        COALESCE(SUM(${sqlTotalAgencias('t')}),   0) AS total_agencia,
+        COALESCE(SUM(t.agency_fee),   0) AS total_agencia,
+        COALESCE(SUM(${sqlParceiraFee('t')}), 0) AS total_parceira,
         COALESCE(SUM(t.taxa_gateway), 0) AS total_gateway
       FROM transacoes_agency t
       INNER JOIN modelos m ON m.id = t.modelo_id
@@ -3537,6 +3539,7 @@ router.get("/transacoes-agency", async (req, res) => {
         modelo:      Number(t0.modelo),
         velvet:      Number(t0.velvet),
         agency:      Number(t0.agency),
+        parceira:    Number(t0.parceira),
         gateway:     Number(t0.gateway),
         chargebacks: Number(cbTotalQ.rows[0].chargebacks || 0),
       }
@@ -3589,9 +3592,13 @@ router.get("/transacoes-agency-cartao", async (req, res) => {
         COALESCE(SUM(CASE WHEN t.status = 'pago'                                                                                              THEN t.taxa_gateway ELSE 0 END), 0) AS total_gateway,
         COALESCE(SUM(CASE WHEN t.status = 'pago' AND (t.disponivel_em > NOW() OR (t.disponivel_em IS NULL AND t.gateway = 'stripe')) THEN t.taxa_gateway ELSE 0 END), 0) AS pendente_gateway,
         COALESCE(SUM(CASE WHEN t.status = 'pago' AND t.disponivel_em IS NOT NULL AND t.disponivel_em <= NOW() THEN t.taxa_gateway ELSE 0 END), 0) AS liberado_gateway,
-        COALESCE(SUM(CASE WHEN t.status = 'pago'                                                                                              THEN ${sqlTotalAgencias('t')} ELSE 0 END), 0) AS total_agency,
-        COALESCE(SUM(CASE WHEN t.status = 'pago' AND (t.disponivel_em > NOW() OR (t.disponivel_em IS NULL AND t.gateway = 'stripe')) THEN ${sqlTotalAgencias('t')} ELSE 0 END), 0) AS pendente_agency,
-        COALESCE(SUM(CASE WHEN t.status = 'pago' AND t.disponivel_em IS NOT NULL AND t.disponivel_em <= NOW() THEN ${sqlTotalAgencias('t')} ELSE 0 END), 0) AS liberado_agency,
+        COALESCE(SUM(CASE WHEN t.status = 'pago'                                                                                              THEN t.velvet_fee ELSE 0 END), 0) AS total_velvet,
+        COALESCE(SUM(CASE WHEN t.status = 'pago'                                                                                              THEN t.agency_fee ELSE 0 END), 0) AS total_agency,
+        COALESCE(SUM(CASE WHEN t.status = 'pago' AND (t.disponivel_em > NOW() OR (t.disponivel_em IS NULL AND t.gateway = 'stripe')) THEN t.agency_fee ELSE 0 END), 0) AS pendente_agency,
+        COALESCE(SUM(CASE WHEN t.status = 'pago' AND t.disponivel_em IS NOT NULL AND t.disponivel_em <= NOW() THEN t.agency_fee ELSE 0 END), 0) AS liberado_agency,
+        COALESCE(SUM(CASE WHEN t.status = 'pago'                                                                                              THEN ${sqlParceiraFee('t')} ELSE 0 END), 0) AS total_parceira,
+        COALESCE(SUM(CASE WHEN t.status = 'pago' AND (t.disponivel_em > NOW() OR (t.disponivel_em IS NULL AND t.gateway = 'stripe')) THEN ${sqlParceiraFee('t')} ELSE 0 END), 0) AS pendente_parceira,
+        COALESCE(SUM(CASE WHEN t.status = 'pago' AND t.disponivel_em IS NOT NULL AND t.disponivel_em <= NOW() THEN ${sqlParceiraFee('t')} ELSE 0 END), 0) AS liberado_parceira,
         TO_CHAR(MIN(CASE WHEN t.status = 'pago' AND t.disponivel_em IS NOT NULL AND t.disponivel_em > NOW()
           THEN DATE(t.disponivel_em AT TIME ZONE 'UTC') END), 'YYYY-MM-DD') AS proxima_liberacao
       FROM transacoes_agency t
@@ -3632,7 +3639,7 @@ router.get("/transacoes-agency-cartao", async (req, res) => {
     }
 
     // Totais = soma de TODAS as linhas do período (sem LIMIT)
-    const totais = { bruto: 0, modelo: 0, pendente_bruto: 0, pendente_modelo: 0, liberado_bruto: 0, liberado_modelo: 0, chargebacks: 0, gateway: 0, pendente_gateway: 0, liberado_gateway: 0, agency: 0, pendente_agency: 0, liberado_agency: 0 };
+    const totais = { bruto: 0, modelo: 0, pendente_bruto: 0, pendente_modelo: 0, liberado_bruto: 0, liberado_modelo: 0, chargebacks: 0, gateway: 0, pendente_gateway: 0, liberado_gateway: 0, agency: 0, pendente_agency: 0, liberado_agency: 0, parceira: 0, pendente_parceira: 0, liberado_parceira: 0 };
     for (const r of allRows) {
       totais.bruto            += Number(r.total_bruto);
       totais.modelo           += Number(r.total_modelo);
@@ -3647,6 +3654,9 @@ router.get("/transacoes-agency-cartao", async (req, res) => {
       totais.agency           += Number(r.total_agency);
       totais.pendente_agency  += Number(r.pendente_agency);
       totais.liberado_agency  += Number(r.liberado_agency);
+      totais.parceira          += Number(r.total_parceira);
+      totais.pendente_parceira += Number(r.pendente_parceira);
+      totais.liberado_parceira += Number(r.liberado_parceira);
     }
 
     res.json({
@@ -3699,7 +3709,8 @@ router.get("/ganhos-conciliacao", async (req, res) => {
         COALESCE(SUM(t.valor_bruto),  0) AS bruto,
         COALESCE(SUM(t.valor_modelo), 0) AS modelo,
         COALESCE(SUM(t.velvet_fee),   0) AS velvet,
-        COALESCE(SUM(${sqlTotalAgencias('t')}),   0) AS agency,
+        COALESCE(SUM(t.agency_fee),   0) AS agency,
+        COALESCE(SUM(${sqlParceiraFee('t')}), 0) AS parceira,
         COALESCE(SUM(t.taxa_gateway), 0) AS gateway
       FROM transacoes_agency t ${BASE_JOIN}
       WHERE ${BASE_COND}${modF}
@@ -3834,7 +3845,7 @@ router.get("/ganhos-conciliacao", async (req, res) => {
     }
 
     // 5. Stripe já liberado — disponivel_em já passou (filtra pelo mês se selecionado)
-    let jaLiberadoBruto = 0, jaLiberadoModelo = 0, jaLiberadoVelvet = 0, jaLiberadoAgency = 0, jaLiberadoGateway = 0;
+    let jaLiberadoBruto = 0, jaLiberadoModelo = 0, jaLiberadoVelvet = 0, jaLiberadoAgency = 0, jaLiberadoParceira = 0, jaLiberadoGateway = 0;
     {
       let jlCond = '';
       let jlParams = [...modP];
@@ -3849,7 +3860,8 @@ router.get("/ganhos-conciliacao", async (req, res) => {
           COALESCE(SUM(t.valor_bruto),  0) AS bruto,
           COALESCE(SUM(t.valor_modelo), 0) AS modelo,
           COALESCE(SUM(t.velvet_fee),   0) AS velvet,
-          COALESCE(SUM(${sqlTotalAgencias('t')}),   0) AS agency,
+          COALESCE(SUM(t.agency_fee),   0) AS agency,
+          COALESCE(SUM(${sqlParceiraFee('t')}), 0) AS parceira,
           COALESCE(SUM(t.taxa_gateway), 0) AS gateway
         FROM transacoes_agency t ${BASE_JOIN}
         WHERE ${BASE_COND}${modF}
@@ -3863,6 +3875,7 @@ router.get("/ganhos-conciliacao", async (req, res) => {
       jaLiberadoModelo  = Number(jlR.rows[0].modelo);
       jaLiberadoVelvet  = Number(jlR.rows[0].velvet);
       jaLiberadoAgency  = Number(jlR.rows[0].agency);
+      jaLiberadoParceira = Number(jlR.rows[0].parceira);
       jaLiberadoGateway = Number(jlR.rows[0].gateway);
     }
 
@@ -3870,6 +3883,7 @@ router.get("/ganhos-conciliacao", async (req, res) => {
     const ganhosLiberadosModelo  = Number(pixR.rows[0].modelo)  + jaLiberadoModelo;
     const ganhosLiberadosVelvet  = Number(pixR.rows[0].velvet)  + jaLiberadoVelvet;
     const ganhosLiberadosAgency  = Number(pixR.rows[0].agency)  + jaLiberadoAgency;
+    const ganhosLiberadosParceira = Number(pixR.rows[0].parceira) + jaLiberadoParceira;
     const ganhosLiberadosGateway = Number(pixR.rows[0].gateway) + jaLiberadoGateway;
 
     res.json({
@@ -3896,6 +3910,7 @@ router.get("/ganhos-conciliacao", async (req, res) => {
       ganhos_liberados_modelo:  ganhosLiberadosModelo,
       ganhos_liberados_velvet:  ganhosLiberadosVelvet,
       ganhos_liberados_agency:  ganhosLiberadosAgency,
+      ganhos_liberados_parceira: ganhosLiberadosParceira,
       ganhos_liberados_gateway: ganhosLiberadosGateway,
     });
 
