@@ -677,6 +677,14 @@ async function desativarNotificacoes() {
   }
 }
 
+// Etiqueta "Modo suporte" (só aparece quando o admin entrou no perfil da modelo)
+(function () {
+  if (!localStorage.getItem("token")) return;
+  const s = document.createElement("script");
+  s.src = "/js/modo-suporte.js";
+  document.body.appendChild(s);
+})();
+
 // ── Auto-carrega widget de suporte em todas as páginas elegíveis ─────────────
 (function () {
   const EXCLUIDOS = new Set([

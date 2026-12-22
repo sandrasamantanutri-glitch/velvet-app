@@ -2664,6 +2664,8 @@ app.post("/api/webhook/stripe", express.raw({ type: "application/json" }), async
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 app.use(cookieParser());
+// Bloqueios de quando o admin entra no perfil de uma modelo (antes de todas as rotas)
+require("./middleware/modoSuporte")(app);
 // Toda resposta JSON daqui para baixo sai com as URLs de mídia assinadas;
 // tokens que voltarem no body são removidos antes de chegar às rotas.
 app.use(cfMedia.expressMiddleware());

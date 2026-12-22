@@ -5669,19 +5669,81 @@ router.get("/agencias/:agenciaId/modelos", async (req, res) => {
 
 router.get("/agencias-impersonacoes", authAdmin, async (req, res) => {
   try {
-    const { rows } = await db.query(`
-      SELECT i.id, i.admin_id, i.admin_email, i.agencia_id, i.ip, i.created_at,
-             a.nome AS agencia_nome
-      FROM agencia_impersonacoes i
-      LEFT JOIN agencias a ON a.id = i.agencia_id
-      ORDER BY i.created_at DESC
-      LIMIT 200
-    `);
-    res.json(rows);
+    // Cada tabela só é criada no primeiro acesso, por isso pode ainda não existir
+    const listar = sql => db.query(sql).then(r => r.rows, err => {
+      if (err.code === "42P01") return [];
+      throw err;
+    });
+    const [agencias, modelos] = await Promise.all([
+      listar(`
+        SELECT i.admin_id, i.admin_email, i.ip, i.created_at,
+               'Agência' AS tipo, COALESCE(a.nome, '#' || i.agencia_id) AS perfil
+        FROM agencia_impersonacoes i
+        LEFT JOIN agencias a ON a.id = i.agencia_id
+        ORDER BY i.created_at DESC
+        LIMIT 200`),
+      listar(`
+        SELECT i.admin_id, i.admin_email, i.ip, i.created_at,
+               'Modelo' AS tipo, COALESCE(m.nome_exibicao, m.nome, '#' || i.modelo_id) AS perfil
+        FROM modelo_impersonacoes i
+        LEFT JOIN modelos m ON m.id = i.modelo_id
+        ORDER BY i.created_at DESC
+        LIMIT 200`)
+    ]);
+    res.json([...agencias, ...modelos]
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+      .slice(0, 200));
   } catch (err) {
-    if (err.code === "42P01") return res.json([]); // tabela ainda não existe
     console.error("Erro listar impersonações:", err);
     res.status(500).json({ error: "Erro ao carregar acessos de suporte" });
+  }
+});
+
+// Entrar como modelo (suporte): mesmo princípio do acesso às agências.
+// O que fica bloqueado neste modo está em middleware/modoSuporte.js.
+router.post("/modelos/:id/impersonar", authAdmin, async (req, res) => {
+  try {
+    const modeloId = Number(req.params.id);
+    if (!Number.isInteger(modeloId) || modeloId <= 0) return res.status(400).json({ error: "ID inválido" });
+
+    const { rows } = await db.query(`
+      SELECT m.id, COALESCE(m.nome_exibicao, m.nome) AS nome,
+             u.id AS user_id, u.email, u.ativo, u.bloqueado, u.token_version
+      FROM modelos m
+      JOIN users u ON u.id = m.user_id
+      WHERE m.id = $1
+      LIMIT 1
+    `, [modeloId]);
+    if (!rows.length) return res.status(404).json({ error: "Modelo sem conta de acesso" });
+    const m = rows[0];
+    if (!m.ativo || m.bloqueado) {
+      return res.status(409).json({ error: "A conta desta modelo está desativada ou bloqueada" });
+    }
+
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS modelo_impersonacoes (
+        id SERIAL PRIMARY KEY,
+        admin_id INTEGER NOT NULL,
+        admin_email TEXT,
+        modelo_id INTEGER NOT NULL,
+        ip TEXT,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      )`);
+    await db.query(
+      `INSERT INTO modelo_impersonacoes (admin_id, admin_email, modelo_id, ip)
+       VALUES ($1, $2, $3, $4)`,
+      [req.admin.id, req.admin.email, modeloId, req.ip]
+    );
+
+    const token = require("jsonwebtoken").sign(
+      { id: m.user_id, email: m.email, role: "modelo", tv: m.token_version, imp_admin: req.admin.id, imp_modelo: m.id },
+      process.env.JWT_SECRET,
+      { expiresIn: "4h" }
+    );
+    res.json({ token });
+  } catch (err) {
+    console.error("Erro impersonar modelo:", err);
+    res.status(500).json({ error: "Erro ao entrar como modelo" });
   }
 });
 

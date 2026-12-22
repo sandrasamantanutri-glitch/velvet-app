@@ -3593,6 +3593,7 @@ async function carregarModelos(page) {
         <td>
           <button class="btn btn-sm btn-primary" onclick="editarModelo(${r.id})">Editar</button>
           <button class="btn btn-sm btn-ghost" onclick="verDadosModelo(${r.id})">Dados</button>
+          <button class="btn btn-sm" onclick="entrarComoModelo(${r.id})">Entrar como modelo</button>
         </td>
       </tr>
     `).join('') || emptyRow(7);
@@ -5620,14 +5621,24 @@ async function carregarAcessosSuporte() {
       <tr>
         <td>${r.created_at ? fmtDateTime(r.created_at) : '—'}</td>
         <td>${r.admin_email ?? r.admin_id ?? '—'}</td>
-        <td>${r.agencia_nome ?? ('#' + r.agencia_id)}</td>
+        <td>${r.tipo}</td>
+        <td>${escapeHtml(r.perfil)}</td>
         <td>${r.ip ?? '—'}</td>
       </tr>
-    `).join('') || emptyRow(4);
+    `).join('') || emptyRow(5);
   } catch (err) {
     console.error('Erro acessos de suporte:', err);
-    tbody.innerHTML = emptyRow(4);
+    tbody.innerHTML = emptyRow(5);
   }
+}
+
+async function entrarComoModelo(id) {
+  if (!confirm('Entrar no perfil desta modelo? O acesso fica registrado e dura 4 horas.\n\nSe outro perfil estiver aberto neste navegador, ele será substituído.')) return;
+  try {
+    const data = await postJSON(`/admin/dashboard/modelos/${id}/impersonar`, {});
+    // token vai no fragmento (#), que não é enviado ao servidor
+    window.open('/suporte-modelo.html#' + data.token, '_blank');
+  } catch (err) { toast('Erro: ' + err.message, 'error'); }
 }
 
 async function entrarComoAgencia(id) {
