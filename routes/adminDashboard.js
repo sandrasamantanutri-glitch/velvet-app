@@ -2896,6 +2896,14 @@ router.get("/modelos", authAdmin, async (req, res) => {
       where += ` AND (m.nome ILIKE $1 OR m.nome_exibicao ILIKE $1 OR u.email ILIKE $2 OR m.id::text = $3)`;
     }
 
+    const agencia = String(req.query.agencia || "");
+    if (agencia === "sem") {
+      where += " AND m.agencia_id IS NULL";
+    } else if (agencia) {
+      params.push(agencia);
+      where += ` AND m.agencia_id::text = $${params.length}`;
+    }
+
     const countQ = await db.query(`
       SELECT COUNT(*) AS count
       FROM modelos m

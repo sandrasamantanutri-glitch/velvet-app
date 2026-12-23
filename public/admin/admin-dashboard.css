@@ -40,6 +40,11 @@ body {
   overflow-x: hidden;
 }
 
+a,
+a:hover {
+  text-decoration: none;
+}
+
 /* ========== SIDEBAR ========== */
 
 .sidebar {
@@ -1046,10 +1051,6 @@ body {
   color: var(--purple);
   font-weight: 600;
   text-decoration: none;
-}
-
-.ver-links a:hover {
-  text-decoration: underline;
 }
 
 .ver-form-grid,

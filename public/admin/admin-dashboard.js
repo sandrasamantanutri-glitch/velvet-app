@@ -196,7 +196,7 @@ const pageTitles = {
   midias: 'Gestão de Mídias',
   prospeccao: 'Cálculo Engajamento',
   'pix-modelos': 'PIX por Modelo',
-  contestacoes: 'Contestações',
+  contestacoes: 'Histórico Clientes',
   ocorrencias: 'Ocorrências',
   chamados: 'Chamados',
   chatters: 'Chat Agencias',
@@ -3575,12 +3575,25 @@ pageLoaders.modelos = function () {
     clearTimeout(modelosSearchTimeout);
     modelosSearchTimeout = setTimeout(() => carregarModelos(1), 400);
   };
+  $('modelosAgencia').onchange = () => carregarModelos(1);
+  preencherFiltroAgenciaModelos();
 };
+
+async function preencherFiltroAgenciaModelos() {
+  const sel = $('modelosAgencia');
+  if (sel.options.length > 2) return; // já preenchido
+  try {
+    const agencias = await carregarAgencias();
+    if (sel.options.length > 2) return;
+    agencias.forEach(a => sel.add(new Option(a.nome, a.id)));
+  } catch (err) { console.error('Erro agências (filtro modelos):', err); }
+}
 
 async function carregarModelos(page) {
   try {
     const busca = $('modelosBusca').value;
-    const data = await fetchJSON(`/admin/dashboard/modelos?page=${page}&limit=20&busca=${encodeURIComponent(busca)}`);
+    const agencia = $('modelosAgencia').value;
+    const data = await fetchJSON(`/admin/dashboard/modelos?page=${page}&limit=20&busca=${encodeURIComponent(busca)}&agencia=${encodeURIComponent(agencia)}`);
     const tbody = $('tableModelos').querySelector('tbody');
     tbody.innerHTML = (data.rows || []).map(r => `
       <tr>
