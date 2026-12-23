@@ -1,7 +1,7 @@
 {
   "appId": "lat.velvet.app",
   "appName": "Velvet",
-  "webDir": "public",
+  "webDir": "app-shell",
   "server": {
     "url": "https://www.velvet.lat",
     "cleartext": false,
